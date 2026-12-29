@@ -21,19 +21,20 @@ def fetch_restaurants(city, max_restaurants=200):
             "gl": "sa",
             "hl": "en",
 
-            # ضعي مفتاح SerpApi هنا
-            "api_key":"60117fe5faf01fa968183de224efb1721b565f45e2ce2be878c4a4273098b91c",
+            # ضعي مفتاح SerpApi الخاص بك هنا
+            "api_key": "60117fe5faf01fa968183de224efb1721b565f45e2ce2be878c4a4273098b91c",
 
-            # Pagination
             "start": start
         }
 
         search = GoogleSearch(params)
 
         results = search.get_dict()
-        print(results["local_results"][0])
-        
-        # التحقق من وجود خطأ
+
+        # ==========================================
+        # التحقق من الخطأ
+        # ==========================================
+
         if "error" in results:
 
             print("SerpApi Error:")
@@ -41,78 +42,123 @@ def fetch_restaurants(city, max_restaurants=200):
 
             break
 
+        # ==========================================
+        # الحصول على النتائج
+        # ==========================================
+
         restaurants = results.get(
-            "local_results", []
+            "local_results",
+            []
         )
 
         print(
             f"Restaurants received: "
             f"{len(restaurants)}"
         )
-        
-        # لا توجد نتائج
+
         if not restaurants:
 
-            print("No more restaurants found.")
+            print(
+                "No more restaurants found."
+            )
 
             break
 
         old_count = len(all_restaurants)
 
-        # معالجة النتائج
+        # ==========================================
+        # معالجة المطاعم
+        # ==========================================
+
         for restaurant in restaurants:
 
             name = restaurant.get("title")
 
             if not name:
                 continue
-            price = restaurant.get("price")
-            if not price:
-                continue
+
             # منع التكرار
             if name in seen_restaurants:
                 continue
 
             seen_restaurants.add(name)
 
-            all_restaurants.append({
-                  "name": name,
-                 "rating": restaurant.get("rating"),
-                 "reviews": restaurant.get("reviews"),
-                 "price": restaurant.get("price"),
-                 "type": restaurant.get("type"),
-                 "address": restaurant.get("address"),
+            restaurant_data = {
+
+                "name": name,
+
+                "rating": restaurant.get(
+                    "rating"
+                ),
+
+                "reviews": restaurant.get(
+                    "reviews"
+                ),
+
+                "price": restaurant.get(
+                    "price"
+                ),
+
+                "type": restaurant.get(
+                    "type"
+                ),
+
+                "address": restaurant.get(
+                    "address"
+                ),
 
                 "latitude": restaurant.get(
-                "gps_coordinates", {}
+                    "gps_coordinates", {}
                 ).get("latitude"),
 
-               "longitude": restaurant.get(
-               "gps_coordinates", {}
-              ).get("longitude"),
+                "longitude": restaurant.get(
+                    "gps_coordinates", {}
+                ).get("longitude"),
 
-               "image": restaurant.get("thumbnail"),
+                "image": restaurant.get(
+                    "thumbnail"
+                ),
 
-              "website": restaurant.get("website"),
-              "phone": restaurant.get("phone"),
-              "hours": restaurant.get("hours")
-})
+                "website": restaurant.get(
+                    "website"
+                ),
 
-                
-        print(
-        f"Added: {name} | "
-        f"Rating: {restaurant.get('rating')} | "
-        f"Price: {restaurant.get('price')}"
-        )
-        if len(all_restaurants) >= max_restaurants:
+                "phone": restaurant.get(
+                    "phone"
+                ),
 
-              break
+                "hours": restaurant.get(
+                    "hours"
+                )
+            }
+
+            # إضافة المطعم
+            all_restaurants.append(
+                restaurant_data
+            )
+
+            print(
+                f"Added: {name} | "
+                f"Rating: {restaurant.get('rating')} | "
+                f"Price: {restaurant.get('price')}"
+            )
+
+            if len(all_restaurants) >= max_restaurants:
+                break
+
+        # ==========================================
+        # العدد الإجمالي
+        # ==========================================
+
         print(
             f"Total unique restaurants: "
             f"{len(all_restaurants)}"
         )
 
-        # إذا لم تتم إضافة أي مطعم جديد
+        # ==========================================
+        # لا توجد نتائج جديدة
+        # ==========================================
+
         if len(all_restaurants) == old_count:
 
             print(
@@ -122,13 +168,18 @@ def fetch_restaurants(city, max_restaurants=200):
 
             break
 
-        # التأكد من وجود صفحة تالية
+        # ==========================================
+        # Pagination
+        # ==========================================
+
         pagination = results.get(
             "serpapi_pagination",
             {}
         )
 
-        next_url = pagination.get("next")
+        next_url = pagination.get(
+            "next"
+        )
 
         if not next_url:
 
@@ -138,17 +189,21 @@ def fetch_restaurants(city, max_restaurants=200):
 
             break
 
-        # الانتقال للصفحة التالية
         start += len(restaurants)
-        # بعد انتهاء while
+
+    # ==========================================
+    # إحصائيات الأسعار
+    # ==========================================
 
     with_price = sum(
-        1 for restaurant in all_restaurants
+        1
+        for restaurant in all_restaurants
         if restaurant.get("price")
     )
 
     without_price = (
-        len(all_restaurants) - with_price
+        len(all_restaurants)
+        - with_price
     )
 
     print("=" * 50)
@@ -171,19 +226,12 @@ def fetch_restaurants(city, max_restaurants=200):
     print("=" * 50)
 
     return all_restaurants
-    print("=" * 50)
-
-    print(
-        f"Total unique restaurants collected: "
-        f"{len(all_restaurants)}"
-    )
-
-    print("=" * 50)
-
-    return all_restaurants
 
 
-# اختبار
+# ==================================================
+# TEST
+# ==================================================
+
 if __name__ == "__main__":
 
     restaurants = fetch_restaurants(
@@ -228,4 +276,7 @@ if __name__ == "__main__":
         print(
             f"Longitude: {restaurant['longitude']}"
         )
-        print(f"Image: {restaurant['image']}")
+
+        print(
+            f"Image: {restaurant['image']}"
+        )

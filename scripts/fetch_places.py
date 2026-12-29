@@ -38,8 +38,9 @@ def fetch_places(city, max_places=200):
                 "gl": "sa",
                 "hl": "en",
 
-                # ضعي مفتاح SerpApi الخاص بك
+                # ضعي مفتاح SerpApi الخاص بك هنا
                 "api_key": "60117fe5faf01fa968183de224efb1721b565f45e2ce2be878c4a4273098b91c",
+
 
                 "start": start
             }
@@ -129,6 +130,11 @@ def fetch_places(city, max_places=200):
                     "longitude": place.get(
                         "gps_coordinates", {}
                     ).get("longitude"),
+
+                    # صورة المكان
+                    "image": place.get(
+                        "thumbnail"
+                    ),
 
                     "website": place.get(
                         "website"
@@ -273,4 +279,7 @@ if __name__ == "__main__":
             print(
                 f"Hours: {place['hours']}"
             )
-            print(f"Image: {places['image']}")
+
+            print(
+                f"Image: {place.get('image')}"
+            )

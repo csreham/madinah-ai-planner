@@ -3,140 +3,203 @@ import re
 
 class BudgetAgent:
 
-    def run(self, schedule_result):
+    def run(self, budget_data):
 
         print("Budget Agent is working...")
 
-        # ==========================================
-        # Get schedule
-        # ==========================================
+        # ------------------------------------------
+        # التحقق من البيانات
+        # ------------------------------------------
 
-        if not schedule_result:
-            return {
-                "hotel_cost": 0,
-                "restaurant_cost": 0,
-                "transportation_cost": 0,
-                "total_cost": 0
-            }
-        # إذا ScheduleAgent يرجع:
-        #
-        # {
-        #     "hotel": {...},
-        #     "schedule": {...},
-        #     "transportation": {...}
-        # }
-        #
-        # نأخذ الجدول
+        if not isinstance(budget_data, dict):
+            budget_data = {}
 
-        schedule = schedule_result.get(
-            "schedule",
-            schedule_result
+        # ------------------------------------------
+        # الميزانية القصوى
+        # ------------------------------------------
+
+        total_budget = budget_data.get("budget", 0)
+
+        try:
+            total_budget = float(total_budget)
+        except (ValueError, TypeError):
+            total_budget = 0
+
+        # ------------------------------------------
+        # البيانات
+        # ------------------------------------------
+
+        schedule = budget_data.get("schedule", {})
+
+        if not isinstance(schedule, dict):
+            schedule = {}
+
+        hotel = budget_data.get("hotel")
+
+        transportation = budget_data.get(
+            "transportation",
+            {}
         )
 
         # ==========================================
-        # HOTEL
+        # 1. حساب الفندق
         # ==========================================
 
-        hotel = schedule_result.get(
-           "hotel"
-        )
+        hotel_price_per_night = 0
 
-        hotel_cost = 0
-        hotel_price = 0
+        if isinstance(hotel, dict):
 
-        if isinstance(
-           hotel,
-            dict
-       ):
+            hotel_price_per_night = self.extract_number(
+                hotel.get("price")
+            )
 
-         hotel_price = self.extract_number(
-         hotel.get("price")
-       )
+            if hotel_price_per_night is None:
 
-        if hotel_price is not None:
+                hotel_price_per_night = self.extract_number(
+                    hotel.get("price_per_night")
+                )
 
-           days = self.get_days(
-           schedule
-        )
+            if hotel_price_per_night is None:
 
-        nights = max(
-            days - 1,
-            0
-        )
+                hotel_price_per_night = self.extract_number(
+                    hotel.get("nightly_price")
+                )
+
+            if hotel_price_per_night is None:
+                hotel_price_per_night = 0
+
+        # ------------------------------------------
+        # عدد الأيام والليالي
+        # ------------------------------------------
+
+        days = self.get_days(schedule)
+
+        nights = max(days - 1, 0)
 
         hotel_cost = (
-            hotel_price * nights
+            hotel_price_per_night * nights
         )
 
         # ==========================================
-        # RESTAURANTS
+        # 2. حساب الطعام والأنشطة
         # ==========================================
 
-        restaurant_cost = 0
+        food_cost = 0
+        activities_cost = 0
 
-        # نقرأ المطاعم الموجودة فعليًا
-        # داخل ScheduleAgent
+        restaurant_count = 0
+        activity_count = 0
+
+        restaurants_with_price = 0
+        restaurants_without_price = 0
+
+        activities_with_price = 0
+        activities_without_price = 0
+
+        # ------------------------------------------
+        # تقديرات عند عدم توفر السعر
+        # ------------------------------------------
+
+        DEFAULT_RESTAURANT_COST = 40
+        DEFAULT_ACTIVITY_COST = 0
+
+        # ------------------------------------------
+        # قراءة الجدول
+        # ------------------------------------------
 
         for day, activities in schedule.items():
 
-            if not isinstance(
-                activities,
-                list
-            ):
+            if not isinstance(activities, list):
                 continue
 
             for activity in activities:
 
-                if not isinstance(
-                    activity,
-                    dict
-                ):
+                if not isinstance(activity, dict):
                     continue
 
-                restaurant_price = (
-                    self.extract_price_range(
+                category = str(
+                    activity.get("category", "")
+                ).lower()
+
+                # ==================================
+                # المطاعم
+                # ==================================
+
+                if category == "restaurant":
+
+                    # نحسب المطعم حتى لو السعر غير موجود
+                    restaurant_count += 1
+
+                    price = self.extract_price_range(
                         activity.get("price")
                     )
-                )
 
-                if restaurant_price:
+                    if price:
 
-                    minimum = restaurant_price[0]
-                    maximum = restaurant_price[1]
+                        minimum = price[0]
+                        maximum = price[1]
 
-                    # متوسط السعر الموجود في
-                    # بيانات المطعم نفسه
+                        average_price = (
+                            minimum + maximum
+                        ) / 2
 
-                    average = (
-                        minimum + maximum
-                    ) / 2
+                        food_cost += average_price
 
-                    restaurant_cost += average
+                        restaurants_with_price += 1
+
+                    else:
+
+                        # لا يوجد سعر من API
+                        # نستخدم تقديرًا واضحًا
+                        food_cost += DEFAULT_RESTAURANT_COST
+
+                        restaurants_without_price += 1
+
+                # ==================================
+                # الأنشطة / الأماكن
+                # ==================================
+
+                elif category == "attraction":
+
+                    # نحسب المكان حتى لو السعر غير موجود
+                    activity_count += 1
+
+                    price = self.extract_price_range(
+                        activity.get("price")
+                    )
+
+                    if price:
+
+                        minimum = price[0]
+                        maximum = price[1]
+
+                        average_price = (
+                            minimum + maximum
+                        ) / 2
+
+                        activities_cost += average_price
+
+                        activities_with_price += 1
+
+                    else:
+
+                        # الأماكن السياحية المجانية
+                        # لا نضيف تكلفة
+                        activities_cost += DEFAULT_ACTIVITY_COST
+
+                        activities_without_price += 1
 
         # ==========================================
-        # TRANSPORTATION
+        # 3. حساب المواصلات
         # ==========================================
 
         transportation_cost = 0
 
-        transportation = (
-            schedule_result.get(
-                "transportation",
-                {}
-            )
-        )
-
-        if isinstance(
-            transportation,
-            dict
-        ):
+        if isinstance(transportation, dict):
 
             for day, data in transportation.items():
 
-                if not isinstance(
-                    data,
-                    dict
-                ):
+                if not isinstance(data, dict):
                     continue
 
                 cost = data.get(
@@ -148,90 +211,211 @@ class BudgetAgent:
 
                 try:
 
-                    transportation_cost += float(
-                        cost
-                    )
+                    transportation_cost += float(cost)
 
-                except (
-                    ValueError,
-                    TypeError
-                ):
+                except (ValueError, TypeError):
 
-                    pass
+                    continue
 
         # ==========================================
-        # TOTAL
+        # 4. التكلفة الإجمالية
         # ==========================================
 
         total_cost = (
             hotel_cost
-            +
-            restaurant_cost
-            +
-            transportation_cost
+            + food_cost
+            + activities_cost
+            + transportation_cost
         )
 
         # ==========================================
-        # RESULT
+        # 5. المبلغ المتبقي
         # ==========================================
 
-        return {
+        remaining = (
+            total_budget - total_cost
+        )
+
+        # ==========================================
+        # 6. حالة الميزانية
+        # ==========================================
+
+        if remaining >= 0:
+            budget_status = "within_budget"
+        else:
+            budget_status = "over_budget"
+
+        # ==========================================
+        # النتيجة
+        # ==========================================
+
+        result = {
+
+            "budget": round(
+                total_budget,
+                2
+            ),
+
+            "days": days,
+
+            "nights": nights,
 
             "hotel": {
 
-                "name":
+                "name": (
                     hotel.get("name")
-                    if hotel
-                    else None,
+                    if isinstance(hotel, dict)
+                    else None
+                ),
 
-                "cost":
-                    round(
-                        hotel_cost,
-                        2
-                    )
+                "price_per_night": round(
+                    hotel_price_per_night,
+                    2
+                ),
+
+                "nights": nights,
+
+                "cost": round(
+                    hotel_cost,
+                    2
+                )
             },
 
-            "restaurants": {
+            "food": {
 
-                "cost":
-                    round(
-                        restaurant_cost,
-                        2
-                    )
+                "restaurants": restaurant_count,
+
+                "restaurants_with_price":
+                    restaurants_with_price,
+
+                "restaurants_without_price":
+                    restaurants_without_price,
+
+                "estimated_cost_per_restaurant":
+                    DEFAULT_RESTAURANT_COST,
+
+                "cost": round(
+                    food_cost,
+                    2
+                )
+            },
+
+            "activities": {
+
+                "count": activity_count,
+
+                "with_price":
+                    activities_with_price,
+
+                "without_price":
+                    activities_without_price,
+
+                "cost": round(
+                    activities_cost,
+                    2
+                )
             },
 
             "transportation": {
 
-                "cost":
-                    round(
-                        transportation_cost,
-                        2
-                    )
-            },
-
-            "total_cost":
-                round(
-                    total_cost,
+                "cost": round(
+                    transportation_cost,
                     2
                 )
+            },
+
+            "total_cost": round(
+                total_cost,
+                2
+            ),
+
+            "remaining": round(
+                remaining,
+                2
+            ),
+
+            "budget_status":
+                budget_status
         }
 
+        # ==========================================
+        # طباعة النتيجة
+        # ==========================================
+
+        print("==========================================")
+        print("Trip Budget")
+        print("==========================================")
+
+        print(
+            f"Total Budget: "
+            f"{result['budget']} SAR"
+        )
+
+        print(
+            f"Days: "
+            f"{result['days']}"
+        )
+
+        print(
+            f"Nights: "
+            f"{result['nights']}"
+        )
+
+        print("------------------------------------------")
+
+        print(
+            f"Hotel: "
+            f"{result['hotel']['cost']} SAR"
+        )
+
+        print(
+            f"Food: "
+            f"{result['food']['cost']} SAR"
+        )
+
+        print(
+            f"Restaurants: "
+            f"{result['food']['restaurants']}"
+        )
+
+        print(
+            f"Activities: "
+            f"{result['activities']['cost']} SAR"
+        )
+
+        print(
+            f"Activities count: "
+            f"{result['activities']['count']}"
+        )
+
+        print(
+            f"Transportation: "
+            f"{result['transportation']['cost']} SAR"
+        )
+
+        print("------------------------------------------")
+
+        print(
+            f"Total Trip Cost: "
+            f"{result['total_cost']} SAR"
+        )
+
+        print(
+            f"Remaining: "
+            f"{result['remaining']} SAR"
+        )
+
+        print(
+            f"Status: "
+            f"{result['budget_status']}"
+        )
+
+        print("==========================================")
+
+        return result
+
     # ==========================================
-    # Get number of days
-    # ==========================================
-
-    def get_days(self, schedule):
-
-        if not isinstance(
-            schedule,
-            dict
-        ):
-            return 0
-
-        return len(schedule)
-
-    # ==========================================
-    # Extract number from price
+    # استخراج رقم من السعر
     # ==========================================
 
     def extract_number(self, value):
@@ -239,15 +423,16 @@ class BudgetAgent:
         if value is None:
             return None
 
-        if isinstance(
-            value,
-            (int, float)
-        ):
+        if isinstance(value, (int, float)):
             return float(value)
+
+        value = str(value)
+
+        value = value.replace(",", "")
 
         numbers = re.findall(
             r"\d+(?:\.\d+)?",
-            str(value).replace(",", "")
+            value
         )
 
         if not numbers:
@@ -256,7 +441,7 @@ class BudgetAgent:
         return float(numbers[0])
 
     # ==========================================
-    # Extract restaurant price range
+    # استخراج نطاق السعر
     # ==========================================
 
     def extract_price_range(self, value):
@@ -264,10 +449,7 @@ class BudgetAgent:
         if value is None:
             return None
 
-        if isinstance(
-            value,
-            (int, float)
-        ):
+        if isinstance(value, (int, float)):
 
             value = float(value)
 
@@ -276,9 +458,13 @@ class BudgetAgent:
                 value
             )
 
+        value = str(value)
+
+        value = value.replace(",", "")
+
         numbers = re.findall(
             r"\d+(?:\.\d+)?",
-            str(value).replace(",", "")
+            value
         )
 
         if not numbers:
@@ -286,9 +472,7 @@ class BudgetAgent:
 
         if len(numbers) == 1:
 
-            value = float(
-                numbers[0]
-            )
+            value = float(numbers[0])
 
             return (
                 value,
@@ -299,3 +483,22 @@ class BudgetAgent:
             float(numbers[0]),
             float(numbers[1])
         )
+
+    # ==========================================
+    # معرفة عدد الأيام
+    # ==========================================
+
+    def get_days(self, schedule):
+
+        if not isinstance(schedule, dict):
+            return 0
+
+        days = [
+            key
+            for key in schedule.keys()
+            if str(key)
+            .lower()
+            .startswith("day")
+        ]
+
+        return len(days)

@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from agents.request_parser import RequestParserAgent
 from agents.geocoding import GeocodingAgent
 from agents.weather import WeatherAgent
@@ -34,6 +36,7 @@ class PlannerAgent:
 
         city = parsed_request.get("city")
         days = parsed_request.get("days")
+        budget = parsed_request.get("budget", 0)
 
         if not city or not days:
 
@@ -43,6 +46,7 @@ class PlannerAgent:
 
         print(f"City: {city}")
         print(f"Days: {days}")
+        print(f"Budget: {budget}")
 
         # ==========================================
         # 2. Geocoding
@@ -74,14 +78,23 @@ class PlannerAgent:
         # 4. Places
         # ==========================================
 
+        print("Places Agent is working...")
+
         places = PlacesAgent().run(
             city=city,
             max_places=200
         )
 
+        print(
+            f"Total places collected: "
+            f"{len(places) if isinstance(places, list) else 0}"
+        )
+
         # ==========================================
         # 5. Restaurants
         # ==========================================
+
+        print("Restaurant Agent is working...")
 
         restaurants = RestaurantAgent().run(
             city=city,
@@ -89,13 +102,58 @@ class PlannerAgent:
         )
 
         # ==========================================
+        # Restaurant Debug
+        # ==========================================
+
+        print("===== Restaurant Debug =====")
+
+        print(
+            f"Restaurants type: "
+            f"{type(restaurants)}"
+        )
+
+        print(
+            f"Restaurants count: "
+            f"{len(restaurants) if isinstance(restaurants, list) else 'NOT LIST'}"
+        )
+
+        if isinstance(restaurants, list):
+
+            for restaurant in restaurants[:5]:
+
+                print(
+                    f"Restaurant: {restaurant.get('name')} | "
+                    f"Rating: {restaurant.get('rating')} | "
+                    f"Price: {restaurant.get('price')} | "
+                    f"Type: {restaurant.get('type')}"
+                )
+
+        # ==========================================
         # 6. Hotels
         # ==========================================
 
+        print("Hotel Agent is working...")
+
+        today = date.today()
+
+        check_in = today + timedelta(days=1)
+
+        check_out = check_in + timedelta(
+            days=max(int(days) - 1, 0)
+        )
+
+        print(f"Hotel check-in: {check_in}")
+        print(f"Hotel check-out: {check_out}")
+
         hotels = HotelAgent().run(
             city=city,
-            check_in="2026-09-05",
-            check_out="2026-09-11"
+            check_in=check_in.strftime("%Y-%m-%d"),
+            check_out=check_out.strftime("%Y-%m-%d")
+        )
+
+        print(
+            f"Total hotels collected: "
+            f"{len(hotels) if isinstance(hotels, list) else 0}"
         )
 
         # ==========================================
@@ -119,37 +177,93 @@ class PlannerAgent:
         )
 
         # ==========================================
+        # Schedule Debug
+        # ==========================================
+
+        print("===== Schedule Debug =====")
+
+        for day, activities in schedule.items():
+
+            print(
+                f"{day}: "
+                f"{len(activities)} activities"
+            )
+
+            for activity in activities:
+
+                print(
+                    f" - {activity.get('time')} | "
+                    f"{activity.get('name')} | "
+                    f"{activity.get('category')}"
+                )
+
+        # ==========================================
         # 8. Transportation
         # ==========================================
+
+        print("Transportation Agent is working...")
 
         transportation = TransportationAgent().run(
             schedule
         )
 
-       # ==========================================
-       # 9. Select Hotel
-       # ==========================================
+               # ==========================================
+        # 8. Select Hotel
+        # ==========================================
 
-        selected_hotel = hotels[0] if hotels else None
+        selected_hotel = schedule_result.get(
+            "hotel"
+        )
 
+        if not selected_hotel and hotels:
 
-       # ==========================================
-       # 10. Budget
-       # ==========================================
+            selected_hotel = hotels[0]
+
+        print("Selected hotel:")
+
+        if selected_hotel:
+
+            print(
+                f" - {selected_hotel.get('name')} | "
+                f"Price: {selected_hotel.get('price')} | "
+                f"Rating: {selected_hotel.get('rating')}"
+            )
+
+        else:
+
+            print("No hotel selected.")
+
+        # ==========================================
+        # 9. Transportation
+        # ==========================================
+
+        print("Transportation Agent is working...")
+
+        transportation = TransportationAgent().run(
+        schedule=schedule
+         )
+
+        # ==========================================
+        # 10. Budget
+        # ==========================================
+
+        print("Budget Agent is working...")
 
         budget_data = {
- 
-         "hotel": selected_hotel,
 
-         "schedule": schedule,
+            "budget": budget,
 
-        "transportation": transportation
+            "hotel": selected_hotel,
+
+            "schedule": schedule,
+
+            "transportation": transportation
 
         }
 
-        budget = BudgetAgent().run(
-        budget_data
-       )
+        budget_result = BudgetAgent().run(
+            budget_data
+        )
 
         # ==========================================
         # 11. Final Result
@@ -173,6 +287,6 @@ class PlannerAgent:
 
             "transportation": transportation,
 
-            "budget": budget
+            "budget": budget_result
 
         }
