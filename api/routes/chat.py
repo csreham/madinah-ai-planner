@@ -9,6 +9,8 @@
 """
 
 import os
+import time
+import traceback
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from dotenv import load_dotenv
@@ -128,6 +130,8 @@ def extract_sources(response) -> list[ChatSource]:
 @router.post("/", response_model=ChatResponse)
 def chat(request: ChatRequest):
 
+    print(f"Chat: request received ({len(request.messages)} messages)", flush=True)
+
     api_key = os.getenv("OPENAI_API_KEY")
 
     if not api_key:
@@ -160,9 +164,12 @@ def chat(request: ChatRequest):
 
     client = OpenAI(
         api_key=api_key,
-        timeout=90,
-        max_retries=1
+        timeout=60,
+        max_retries=0
     )
+
+    print(f"Chat: sending to OpenAI (model {MODEL})...", flush=True)
+    started = time.time()
 
     try:
 
@@ -191,7 +198,9 @@ def chat(request: ChatRequest):
             max_output_tokens=1200
         )
 
-    except RateLimitError:
+    except RateLimitError as e:
+
+        print(f"Chat rate limit: {e}", flush=True)
 
         raise HTTPException(
             status_code=429,
@@ -200,12 +209,25 @@ def chat(request: ChatRequest):
 
     except (APIConnectionError, APIStatusError) as e:
 
-        print(f"Chat error: {e}")
+        print(f"Chat error: {e}", flush=True)
 
         raise HTTPException(
             status_code=502,
             detail="The AI service could not answer right now"
         )
+
+    except Exception:
+
+        # أي خطأ غير متوقع: نطبعه كاملًا ونرجع رسالة واضحة للواجهة
+        print("Chat unexpected error:", flush=True)
+        traceback.print_exc()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unexpected error in the chat assistant"
+        )
+
+    print(f"Chat: answer received in {time.time() - started:.1f}s", flush=True)
 
     reply = (response.output_text or "").strip()
 

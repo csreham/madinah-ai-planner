@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.routes.trips import router as trips_router
+from api.routes.chat import router as chat_router
 
 
 app = FastAPI(
@@ -34,3 +35,4 @@ def health():
 
 
 app.include_router(trips_router)
+app.include_router(chat_router)

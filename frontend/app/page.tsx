@@ -107,6 +107,32 @@ const HOTELS_STEP = 4;
 const RESTAURANTS_STEP = 6;
 
 /* ==============================================================
+   اللغة
+   ============================================================== */
+
+type Lang = "ar" | "en";
+
+const LANG_KEY = "darb-tayyib-lang-v1";
+
+/*
+  اللغة الحالية للواجهة. تُضبط في بداية كل رسم للصفحة (Home)، وكل الدوال
+  التي تنتج نصوصًا تقرأها عبر tr(). الحسابات المخزنة (useMemo) تعتمد على
+  اللغة أيضًا حتى تُعاد عند تغييرها.
+*/
+let LANG: Lang = "ar";
+
+/*
+  تُستدعى في بداية رسم Home فقط. القيمة مشتقة من حالة React نفسها
+  (نفس الحالة = نفس القيمة)، وتُضبط قبل أن يقرأها أي مكوّن فرعي.
+*/
+function applyLang(lang: Lang) {
+  LANG = lang;
+}
+
+const tr = (ar: string, en: string) => (LANG === "ar" ? ar : en);
+const headFont = () => (LANG === "ar" ? kufi.className : "font-semibold");
+
+/* ==============================================================
    الأنواع
    ============================================================== */
 
@@ -291,6 +317,8 @@ const ICONS = {
   info: "M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0M12 11v5M12 8h.01",
   user: "M16 8a4 4 0 1 1-8 0a4 4 0 0 1 8 0M4 21c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500",
   walk: "M14 4.500a1.500 1.500 0 1 1-3 0a1.500 1.500 0 0 1 3 0M12 8l-1.500 6l3 3l1 4M10.500 14L8 21M12 8l-3.500 2L8 13M12 8l3 3h2.500",
+  chat: "M5 18.500V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8zM9 9h6M9 12h4",
+  send: "M4 12l16-8l-6 16l-3-7zM11 13l9-9",
   route: "M8 18a2 2 0 1 1-4 0a2 2 0 0 1 4 0M20 6a2 2 0 1 1-4 0a2 2 0 0 1 4 0M8 18h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8",
 } as const;
 
@@ -324,36 +352,56 @@ const KIND_META: Record<
   { label: string; plural: string; icon: IconName; color: string; soft: string }
 > = {
   hotel: {
-    label: "فندق",
-    plural: "الفنادق",
+    get label() {
+      return tr("فندق", "Hotel");
+    },
+    get plural() {
+      return tr("الفنادق", "Hotels");
+    },
     icon: "hotel",
     color: "#0F3D2E",
     soft: "#E6EEE8",
   },
   restaurant: {
-    label: "مطعم",
-    plural: "المطاعم",
+    get label() {
+      return tr("مطعم", "Restaurant");
+    },
+    get plural() {
+      return tr("المطاعم", "Restaurants");
+    },
     icon: "restaurant",
     color: "#A87424",
     soft: "#F7EDDA",
   },
   religious: {
-    label: "معلم ديني",
-    plural: "المعالم الدينية",
+    get label() {
+      return tr("معلم ديني", "Religious site");
+    },
+    get plural() {
+      return tr("المعالم الدينية", "Religious sites");
+    },
     icon: "religious",
     color: "#1F7A5C",
     soft: "#E0F0EA",
   },
   landmark: {
-    label: "معلم سياحي وتاريخي",
-    plural: "المعالم السياحية والتاريخية",
+    get label() {
+      return tr("معلم سياحي وتاريخي", "Landmark & heritage");
+    },
+    get plural() {
+      return tr("المعالم السياحية والتاريخية", "Landmarks & heritage");
+    },
     icon: "landmark",
     color: "#7A5238",
     soft: "#F2E9E3",
   },
   activity: {
-    label: "نشاط وتجربة",
-    plural: "الأنشطة والتجارب",
+    get label() {
+      return tr("نشاط وتجربة", "Activity");
+    },
+    get plural() {
+      return tr("الأنشطة والتجارب", "Activities & experiences");
+    },
     icon: "activity",
     color: "#2F6F8F",
     soft: "#E3EEF3",
@@ -364,40 +412,45 @@ const ALL_KINDS = Object.keys(KIND_META) as Kind[];
 const INTEREST_KINDS: Kind[] = ["religious", "landmark", "activity"];
 
 const FEE_META: Record<FeeClass, { label: string; cls: string }> = {
-  free: { label: "مجاني", cls: "bg-[#E0F0EA] text-[#1A6149]" },
-  fee: { label: "برسوم دخول", cls: "bg-[#F7EDDA] text-[#7A5A1C]" },
-  booking: { label: "يحتاج حجزًا أو تذكرة", cls: "bg-[#E3EEF3] text-[#235670]" },
-  unknown: { label: "الرسوم غير معروفة", cls: "bg-[#ECEFED] text-[#56645B]" },
+  free: { get label() { return tr("مجاني", "Free"); }, cls: "bg-[#E0F0EA] text-[#1A6149]" },
+  fee: { get label() { return tr("برسوم دخول", "Entry fee"); }, cls: "bg-[#F7EDDA] text-[#7A5A1C]" },
+  booking: { get label() { return tr("يحتاج حجزًا أو تذكرة", "Booking or ticket"); }, cls: "bg-[#E3EEF3] text-[#235670]" },
+  unknown: { get label() { return tr("الرسوم غير معروفة", "Fee unknown"); }, cls: "bg-[#ECEFED] text-[#56645B]" },
 };
 
 const BASIS_META: Record<Basis, { label: string; cls: string }> = {
-  confirmed: { label: "من بيانات النظام", cls: "bg-[#E0F0EA] text-[#1A6149]" },
-  estimated: { label: "تقديري", cls: "bg-[#F7EDDA] text-[#7A5A1C]" },
-  unknown: { label: "غير متوفر", cls: "bg-[#ECEFED] text-[#56645B]" },
+  confirmed: { get label() { return tr("من بيانات النظام", "From system data"); }, cls: "bg-[#E0F0EA] text-[#1A6149]" },
+  estimated: { get label() { return tr("تقديري", "Estimated"); }, cls: "bg-[#F7EDDA] text-[#7A5A1C]" },
+  unknown: { get label() { return tr("غير متوفر", "Not available"); }, cls: "bg-[#ECEFED] text-[#56645B]" },
 };
 
-const MODE_LABEL: Record<TransportMode, string> = {
-  taxi: "سيارة أجرة",
-  car: "سيارة خاصة",
-  bus: "حافلة",
-  walk: "مشي",
-};
+const MODE_LABEL = (m: TransportMode) =>
+  ({
+    taxi: tr("سيارة أجرة", "Taxi"),
+    car: tr("سيارة خاصة", "Private car"),
+    bus: tr("حافلة", "Bus"),
+    walk: tr("مشي", "Walking"),
+  })[m];
 
-const PRIORITY_LABEL: Record<HotelPriority, string> = {
-  balanced: "متوازن",
-  price: "الأوفر سعرًا",
-  rating: "الأعلى تقييمًا",
-  location: "الأقرب لمحطات الرحلة",
-};
+const PRIORITY_LABEL = (p: HotelPriority) =>
+  ({
+    balanced: tr("متوازن", "Balanced"),
+    price: tr("الأوفر سعرًا", "Lowest price"),
+    rating: tr("الأعلى تقييمًا", "Highest rated"),
+    location: tr("الأقرب لمحطات الرحلة", "Closest to your stops"),
+  })[p];
 
-const STAGES = [
-  "نفهم تفاصيل رحلتك",
-  "نبحث عن الفنادق والإقامة",
-  "نجمع المطاعم والأماكن السياحية",
-  "نرتب الجدول اليومي",
-  "نقدّر تكاليف التنقل والرحلة",
-  "نجهّز خطتك النهائية",
+const PRIORITIES: HotelPriority[] = ["balanced", "price", "rating", "location"];
+
+const STAGES = () => [
+  tr("نفهم تفاصيل رحلتك", "Understanding your trip"),
+  tr("نبحث عن الفنادق والإقامة", "Searching for hotels"),
+  tr("نجمع المطاعم والأماكن السياحية", "Gathering restaurants and places"),
+  tr("نرتب الجدول اليومي", "Arranging the daily schedule"),
+  tr("نقدّر تكاليف التنقل والرحلة", "Estimating transport and trip costs"),
+  tr("نجهّز خطتك النهائية", "Preparing your final plan"),
 ];
+const STAGE_COUNT = 6;
 
 const DEFAULT_PROFILE: Profile = {
   name: "",
@@ -432,17 +485,22 @@ const toNumber = (v: unknown): number | null => {
 };
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
-const money = (n: number | null) => (n === null ? "غير متوفر" : `${fmt(n)} ريال`);
-const kmText = (n: number) => `${n.toFixed(1)} كم`;
+const money = (n: number | null) =>
+  n === null ? tr("غير متوفر", "N/A") : `${fmt(n)} ${tr("ريال", "SAR")}`;
+const kmText = (n: number) => `${n.toFixed(1)} ${tr("كم", "km")}`;
 
+/* صيغ العدد العربية، أو المفرد والجمع الإنجليزي */
 const plural = (
   n: number,
   one: string,
   two: string,
   few: string,
-  many: string
+  many: string,
+  en?: [string, string]
 ) =>
-  n === 1
+  LANG === "en" && en
+    ? `${n} ${n === 1 ? en[0] : en[1]}`
+    : n === 1
     ? one
     : n === 2
       ? two
@@ -450,13 +508,17 @@ const plural = (
         ? `${n} ${few}`
         : `${n} ${many}`;
 
-const daysText = (n: number) => plural(n, "يوم واحد", "يومان", "أيام", "يومًا");
+const daysText = (n: number) => plural(n, "يوم واحد", "يومان", "أيام", "يومًا", ["day", "days"]);
 const nightsText = (n: number) =>
-  n === 0 ? "بلا مبيت" : plural(n, "ليلة واحدة", "ليلتان", "ليالٍ", "ليلة");
+  n === 0
+    ? tr("بلا مبيت", "No overnight stay")
+    : plural(n, "ليلة واحدة", "ليلتان", "ليالٍ", "ليلة", ["night", "nights"]);
 const peopleText = (n: number) =>
-  plural(n, "مسافر واحد", "مسافران", "مسافرين", "مسافرًا");
+  plural(n, "مسافر واحد", "مسافران", "مسافرين", "مسافرًا", ["traveler", "travelers"]);
 const stopsText = (n: number) =>
-  n === 0 ? "بلا محطات" : plural(n, "محطة واحدة", "محطتان", "محطات", "محطة");
+  n === 0
+    ? tr("بلا محطات", "No stops")
+    : plural(n, "محطة واحدة", "محطتان", "محطات", "محطة", ["stop", "stops"]);
 const toLatinDigits = (s: string) =>
   s
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
@@ -763,10 +825,15 @@ function arName(it: Item | null | undefined, fallback = "غير محدد"): stri
 */
 function nameParts(
   it: Item | null | undefined,
-  fallback = "غير محدد"
+  fallback = tr("غير محدد", "Unnamed")
 ): { original: string; translation: string | null } {
   if (!it) return { original: fallback, translation: null };
   const raw = originalName(it);
+  /* في الواجهة الإنجليزية يُعرض الاسم الأصلي فقط */
+  if (LANG === "en") {
+    const en = pickString(it, ["name_en", "english_name"]);
+    return { original: en ?? (raw || fallback), translation: null };
+  }
   const ar = arName(it, "");
   if (!raw) return { original: ar || fallback, translation: null };
   const same = !hasLatin(raw) || !ar || normText(raw) === normText(ar);
@@ -774,15 +841,18 @@ function nameParts(
 }
 
 /* النسخة النصية (للرسائل والميزانية والوصف الصوتي) */
-function nameText(it: Item | null | undefined, fallback = "غير محدد") {
+function nameText(
+  it: Item | null | undefined,
+  fallback = tr("غير محدد", "Unnamed")
+) {
   const n = nameParts(it, fallback);
   return n.translation ? `${n.original} (${n.translation})` : n.original;
 }
 
 function cityName(city: string) {
-  return /^(al[ -]?)?(madinah?|medina)/i.test(city.trim())
-    ? "المدينة المنورة"
-    : arabizeName(city.trim());
+  const madinah = /^(al[ -]?)?(madinah?|medina)|المدينه|المدينة/i.test(city.trim());
+  if (LANG === "en") return madinah ? "Madinah" : city.trim();
+  return madinah ? "المدينة المنورة" : arabizeName(city.trim());
 }
 
 const TIME_WORDS: Record<string, string> = {
@@ -793,6 +863,7 @@ const TIME_WORDS: Record<string, string> = {
 const timeText = (v: unknown) => {
   if (!hasVal(v)) return "--";
   const s = String(v).trim();
+  if (LANG === "en") return s;
   return (
     TIME_WORDS[s.toLowerCase()] ??
     s.replace(/\s*a\.?m\.?/i, " ص").replace(/\s*p\.?m\.?/i, " م")
@@ -1096,15 +1167,15 @@ function mealPrice(it: Item): Cost {
     return {
       amount: ASSUME.mealByLevel[level],
       basis: "estimated",
-      note: "تقدير حسب مستوى الأسعار",
+      note: tr("تقدير حسب مستوى الأسعار", "Estimated from price level"),
     };
   }
   if (p && p.value !== null && p.value > 0) {
     return p.exact
-      ? { amount: p.value, basis: "confirmed", note: "سعر من بيانات النظام" }
-      : { amount: p.value, basis: "estimated", note: "سعر تقريبي من النظام" };
+      ? { amount: p.value, basis: "confirmed", note: tr("سعر من بيانات النظام", "Price from system data") }
+      : { amount: p.value, basis: "estimated", note: tr("سعر تقريبي من النظام", "Approximate price from system") };
   }
-  return { amount: null, basis: "unknown", note: "السعر غير متوفر" };
+  return { amount: null, basis: "unknown", note: tr("السعر غير متوفر", "Price not available") };
 }
 
 /* رسوم المكان للفرد مع تصنيفه */
@@ -1118,59 +1189,67 @@ function ticketPrice(it: Item): Cost & { fee: FeeClass } {
   const paid: FeeClass = bookable ? "booking" : "fee";
 
   if (it.is_free === true) {
-    return { fee: "free", amount: 0, basis: "confirmed", note: "مجاني حسب بيانات النظام" };
+    return { fee: "free", amount: 0, basis: "confirmed", note: tr("مجاني حسب بيانات النظام", "Free according to system data") };
   }
   const p = firstPrice(it, FIELDS.ticketPrice);
   if (p?.free) {
-    return { fee: "free", amount: 0, basis: "confirmed", note: "مجاني حسب بيانات النظام" };
+    return { fee: "free", amount: 0, basis: "confirmed", note: tr("مجاني حسب بيانات النظام", "Free according to system data") };
   }
   if (p && p.value !== null && !isLevelNumber(p.value)) {
     return {
       fee: paid,
       amount: p.value,
       basis: p.exact ? "confirmed" : "estimated",
-      note: p.exact ? "سعر من بيانات النظام" : "سعر تقريبي من النظام",
+      note: p.exact ? tr("سعر من بيانات النظام", "Price from system data") : tr("سعر تقريبي من النظام", "Approximate price from system"),
     };
   }
   const guess = (fee: FeeClass, amount: number, note: string) =>
     ({ fee, amount, basis: "estimated", note }) as const;
 
   if (RX.museum.test(t)) {
-    return guess("fee", ASSUME.museumTicket, "تقدير لتذكرة متحف");
+    return guess("fee", ASSUME.museumTicket, tr("تقدير لتذكرة متحف", "Estimated museum ticket"));
   }
   if (RX.fun.test(t)) {
-    return guess("booking", ASSUME.funTicket, "تقدير لمكان ترفيهي");
+    return guess("booking", ASSUME.funTicket, tr("تقدير لمكان ترفيهي", "Estimated entertainment ticket"));
   }
   if (RX.experience.test(t)) {
-    return guess("booking", ASSUME.experienceTicket, "تقدير لتجربة أو جولة");
+    return guess("booking", ASSUME.experienceTicket, tr("تقدير لتجربة أو جولة", "Estimated tour or experience"));
   }
   if (it.booking_required === true || it.requires_booking === true) {
-    return { fee: "booking", amount: null, basis: "unknown", note: "السعر غير متوفر" };
+    return { fee: "booking", amount: null, basis: "unknown", note: tr("السعر غير متوفر", "Price not available") };
   }
   if (RX.farm.test(t)) {
-    return { fee: "unknown", amount: null, basis: "unknown", note: "لا معلومات كافية عن الرسوم" };
+    return { fee: "unknown", amount: null, basis: "unknown", note: tr("لا معلومات كافية عن الرسوم", "Not enough fee information") };
   }
   if (RX.religious.test(t)) {
-    return guess("free", 0, "زيارته مجانية عادةً");
+    return guess("free", 0, tr("زيارته مجانية عادةً", "Usually free to visit"));
   }
   if (RX.open.test(t)) {
-    return guess("free", 0, "مكان مفتوح، مجاني عادةً");
+    return guess("free", 0, tr("مكان مفتوح، مجاني عادةً", "Open area, usually free"));
   }
-  return { fee: "unknown", amount: null, basis: "unknown", note: "لا معلومات كافية عن الرسوم" };
+  return { fee: "unknown", amount: null, basis: "unknown", note: tr("لا معلومات كافية عن الرسوم", "Not enough fee information") };
 }
 
 const feeLabel = (t: Cost & { fee: FeeClass }) =>
-  t.fee === "free" && t.basis === "estimated" ? "مجاني عادةً" : FEE_META[t.fee].label;
+  t.fee === "free" && t.basis === "estimated"
+    ? tr("مجاني عادةً", "Usually free")
+    : FEE_META[t.fee].label;
 
 /* نص قصير للسعر يظهر في البطاقات */
 function priceText(group: Group, it: Item, ppn?: number | null) {
   if (group === "hotel") {
-    return ppn ? `${fmt(ppn)} ريال / ليلة` : null;
+    return ppn ? tr(`${fmt(ppn)} ريال / ليلة`, `SAR ${fmt(ppn)} / night`) : null;
   }
   const c = group === "restaurant" ? mealPrice(it) : ticketPrice(it);
   if (c.amount === null) return null;
-  if (c.amount === 0) return c.basis === "confirmed" ? "مجاني" : "مجاني عادةً";
-  return `${c.basis === "estimated" ? "≈ " : ""}${fmt(c.amount)} ريال للفرد`;
+  if (c.amount === 0) {
+    return c.basis === "confirmed" ? tr("مجاني", "Free") : tr("مجاني عادةً", "Usually free");
+  }
+  const approx = c.basis === "estimated" ? "≈ " : "";
+  return tr(
+    `${approx}${fmt(c.amount)} ريال للفرد`,
+    `${approx}SAR ${fmt(c.amount)} per person`
+  );
 }
 
 /* ==============================================================
@@ -1536,19 +1615,22 @@ function computeBudget(
       basis: amount === null ? "unknown" : useBackend || exact ? "confirmed" : "estimated",
       note:
         amount === null
-          ? "سعر الليلة غير متوفر"
+          ? tr("سعر الليلة غير متوفر", "Nightly price not available")
           : m.nights === 0
-            ? "رحلة بلا مبيت"
+            ? tr("رحلة بلا مبيت", "No overnight stay")
             : ppn !== null
-              ? `${fmt(ppn)} ريال × ${m.nights} (عدد الليالي)، غرفة واحدة`
-              : `${nightsText(m.nights)}، غرفة واحدة`,
+              ? tr(
+                  `${fmt(ppn)} ريال × ${m.nights} (عدد الليالي)، غرفة واحدة`,
+                  `SAR ${fmt(ppn)} × ${m.nights} nights, one room`
+                )
+              : tr(`${nightsText(m.nights)}، غرفة واحدة`, `${nightsText(m.nights)}, one room`),
     });
   } else if (m.nights > 0) {
     hotelItems.push({
-      label: "الإقامة",
+      label: tr("الإقامة", "Accommodation"),
       amount: null,
       basis: "unknown",
-      note: "لا يوجد فندق في النتيجة",
+      note: tr("لا يوجد فندق في النتيجة", "No hotel in the results"),
     });
   }
 
@@ -1577,30 +1659,30 @@ function computeBudget(
       return [
         backendCost !== null
           ? {
-              label: "إجمالي من النظام",
+              label: tr("إجمالي من النظام", "System total"),
               amount: backendCost * people,
               basis: "estimated",
-              note: `تقدير النظام للفرد${perHead}`,
+              note: tr(`تقدير النظام للفرد${perHead}`, `System estimate per person${perHead}`),
             }
           : {
-              label: "لا توجد محطات في الجدول",
+              label: tr("لا توجد محطات في الجدول", "No stops in the schedule"),
               amount: null,
               basis: "unknown",
-              note: "غير متوفر",
+              note: tr("غير متوفر", "Not available"),
             },
       ];
     }
     const average = averageOf(group, backendCost);
     return list.map((s) => {
-      const label = `اليوم ${s.day}: ${
-        s.status === "empty" ? "وجبة لم تُحدد" : nameText(s.item)
+      const label = `${tr("اليوم", "Day")} ${s.day}: ${
+        s.status === "empty" ? tr("وجبة لم تُحدد", "Meal not set") : nameText(s.item)
       }`;
       let c = price(s.item);
       if (c.amount === null && s.status === "original" && average !== null) {
         c = {
           amount: average,
           basis: "estimated",
-          note: "متوسط من إجمالي النظام",
+          note: tr("متوسط من إجمالي النظام", "Average of the system total"),
         };
       }
       return {
@@ -1623,37 +1705,40 @@ function computeBudget(
     transport.days.forEach((d) => {
       if (d.cost !== null) {
         transportItems.push({
-          label: `اليوم ${d.day}`,
+          label: `${tr("اليوم", "Day")} ${d.day}`,
           amount: d.cost,
           basis: "estimated",
-          note: `${kmText(d.km)} تقريبًا`,
+          note: tr(`${kmText(d.km)} تقريبًا`, `about ${kmText(d.km)}`),
         });
       }
     });
     if (transport.skipped > 0) {
       transportItems.push({
-        label: `تنقلات بلا إحداثيات (${transport.skipped})`,
+        label: tr(
+          `تنقلات بلا إحداثيات (${transport.skipped})`,
+          `Trips without coordinates (${transport.skipped})`
+        ),
         amount: null,
         basis: "unknown",
-        note: "غير محتسبة",
+        note: tr("غير محتسبة", "Not counted"),
       });
     }
   } else if (m.backend.transport !== null && untouched) {
     transportItems.push({
-      label: "تقدير النظام",
+      label: tr("تقدير النظام", "System estimate"),
       amount: m.backend.transport,
       basis: "estimated",
-      note: "لا إحداثيات كافية لحسابه حسب المسافة",
+      note: tr("لا إحداثيات كافية لحسابه حسب المسافة", "Not enough coordinates to calculate by distance"),
     });
   } else if (transport.days.length > 0 || !m.hasSchedule) {
     transportItems.push({
-      label: "التنقل",
+      label: tr("التنقل", "Transport"),
       amount: null,
       basis: "unknown",
       note:
         transport.mode === "bus"
-          ? "تعرفة الحافلة غير متوفرة"
-          : "لا إحداثيات كافية",
+          ? tr("تعرفة الحافلة غير متوفرة", "Bus fare not available")
+          : tr("لا إحداثيات كافية", "Not enough coordinates"),
     });
   }
 
@@ -1684,10 +1769,10 @@ function computeBudget(
   };
 
   const lines = [
-    line("hotel", "الإقامة", "hotel", KIND_META.hotel.color, hotelItems),
-    line("food", "المطاعم", "restaurant", KIND_META.restaurant.color, foodItems),
-    line("activities", "الأنشطة والمعالم", "landmark", KIND_META.activity.color, activityItems),
-    line("transport", "التنقل", "car", "#8A9A5B", transportItems),
+    line("hotel", tr("الإقامة", "Accommodation"), "hotel", KIND_META.hotel.color, hotelItems),
+    line("food", tr("المطاعم", "Restaurants"), "restaurant", KIND_META.restaurant.color, foodItems),
+    line("activities", tr("الأنشطة والمعالم", "Activities & sights"), "landmark", KIND_META.activity.color, activityItems),
+    line("transport", tr("التنقل", "Transport"), "car", "#8A9A5B", transportItems),
   ];
   const total = lines.every((l) => l.total === null)
     ? null
@@ -1796,7 +1881,7 @@ function readProfile(): Profile | null {
       ? INTEREST_KINDS.filter((k) => o.interests.includes(k))
       : d.interests,
     hotelPriority:
-      typeof o.hotelPriority === "string" && o.hotelPriority in PRIORITY_LABEL
+      PRIORITIES.includes(o.hotelPriority)
         ? (o.hotelPriority as HotelPriority)
         : d.hotelPriority,
     transport: o.transport === "car" ? "car" : "taxi",
@@ -1905,7 +1990,7 @@ function Rating({ item }: { item: Item }) {
       {r}
     </span>
   ) : (
-    <span className="text-[#6F7D74]">بدون تقييم</span>
+    <span className="text-[#6F7D74]">{tr("بدون تقييم", "No rating")}</span>
   );
 }
 
@@ -1976,28 +2061,31 @@ function SafeImage({
 }
 
 /* الحقول الإضافية المعروفة فقط، بأسماء عربية */
-const DETAIL_LABELS: Record<string, string> = {
-  phone: "الهاتف",
-  phone_number: "الهاتف",
-  opening_hours: "ساعات العمل",
-  hours: "ساعات العمل",
-  duration: "المدة",
-  reviews_count: "عدد التقييمات",
-  user_ratings_total: "عدد التقييمات",
-  review_count: "عدد التقييمات",
-  stars: "عدد النجوم",
-  amenities: "المرافق",
-  distance: "المسافة",
+const DETAIL_LABELS: Record<string, [string, string]> = {
+  phone: ["الهاتف", "Phone"],
+  phone_number: ["الهاتف", "Phone"],
+  opening_hours: ["ساعات العمل", "Opening hours"],
+  hours: ["ساعات العمل", "Opening hours"],
+  duration: ["المدة", "Duration"],
+  reviews: ["عدد التقييمات", "Reviews"],
+  reviews_count: ["عدد التقييمات", "Reviews"],
+  user_ratings_total: ["عدد التقييمات", "Reviews"],
+  review_count: ["عدد التقييمات", "Reviews"],
+  stars: ["عدد النجوم", "Stars"],
+  amenities: ["المرافق", "Amenities"],
+  distance: ["المسافة", "Distance"],
 };
 
 function ItemDetails({ item, priceNote }: { item: Item; priceNote?: string }) {
   const link = pickUrl(item, FIELDS.link);
   const rows: [string, string][] = [];
-  if (priceNote) rows.push(["السعر", priceNote]);
-  for (const [k, label] of Object.entries(DETAIL_LABELS)) {
+  if (priceNote) rows.push([tr("السعر", "Price"), priceNote]);
+  for (const [k, [ar, en]] of Object.entries(DETAIL_LABELS)) {
+    const label = tr(ar, en);
+    if (rows.some((row) => row[0] === label)) continue;
     const v = item[k];
     const text = Array.isArray(v)
-      ? v.filter((x) => typeof x === "string").join("، ")
+      ? v.filter((x) => typeof x === "string").join(tr("، ", ", "))
       : typeof v === "string" || typeof v === "number"
         ? String(v)
         : "";
@@ -2027,11 +2115,11 @@ function ItemDetails({ item, priceNote }: { item: Item; priceNote?: string }) {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 font-semibold text-[#0F3D2E] underline"
         >
-          فتح الرابط <Icon name="external" className="h-3.5 w-3.5" />
+          {tr("فتح الرابط", "Open link")} <Icon name="external" className="h-3.5 w-3.5" />
         </a>
       )}
       {!description && rows.length === 0 && !link && (
-        <p className="text-[#5D6C62]">لا توجد تفاصيل إضافية في بيانات هذا الخيار.</p>
+        <p className="text-[#5D6C62]">{tr("لا توجد تفاصيل إضافية في بيانات هذا الخيار.", "No extra details in this option's data.")}</p>
       )}
     </div>
   );
@@ -2083,7 +2171,7 @@ function OptionCard({
           className="h-36 w-full"
         />
         {badge && (
-          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#0F3D2E] shadow">
+          <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#0F3D2E] shadow">
             <Icon name="check" className="h-3.5 w-3.5" />
             {badge}
           </span>
@@ -2101,7 +2189,7 @@ function OptionCard({
         <p className="mt-1 flex gap-1 text-sm text-[#5D6C62]">
           <Icon name="pin" className="mt-1 h-4 w-4" />
           <span dir="auto" className="min-w-0 break-words">
-            {hasVal(item.address) ? String(item.address) : "العنوان غير متوفر"}
+            {hasVal(item.address) ? String(item.address) : tr("العنوان غير متوفر", "Address not available")}
           </span>
         </p>
 
@@ -2116,7 +2204,7 @@ function OptionCard({
           {price ? (
             <span className="font-semibold text-[#0F3D2E]">{price}</span>
           ) : (
-            <span className="text-[#6F7D74]">السعر غير متوفر</span>
+            <span className="text-[#6F7D74]">{tr("السعر غير متوفر", "Price not available")}</span>
           )}
         </div>
 
@@ -2127,7 +2215,7 @@ function OptionCard({
         <div className="mt-auto flex flex-wrap gap-2 pt-4">
           {children}
           <button type="button" onClick={onToggle} className={btnSmall}>
-            {expanded ? "إخفاء التفاصيل" : "عرض التفاصيل"}
+            {expanded ? tr("إخفاء التفاصيل", "Hide details") : tr("عرض التفاصيل", "Show details")}
           </button>
         </div>
       </div>
@@ -2345,7 +2433,7 @@ function TripMap({
       ref={boxRef}
       dir="ltr"
       role="application"
-      aria-label="خريطة تفاعلية للرحلة"
+      aria-label={tr("خريطة تفاعلية للرحلة", "Interactive trip map")}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -2363,15 +2451,15 @@ function TripMap({
         onPointerDown={(e) => e.stopPropagation()}
         onPointerUp={(e) => e.stopPropagation()}
       >
-        <button type="button" aria-label="تكبير" onClick={() => zoomBy(1)} className={ctrl}>
+        <button type="button" aria-label={tr("تكبير", "Zoom in")} onClick={() => zoomBy(1)} className={ctrl}>
           <Icon name="plus" className="h-5 w-5" />
         </button>
-        <button type="button" aria-label="تصغير" onClick={() => zoomBy(-1)} className={ctrl}>
+        <button type="button" aria-label={tr("تصغير", "Zoom out")} onClick={() => zoomBy(-1)} className={ctrl}>
           <Icon name="minus" className="h-5 w-5" />
         </button>
         <button
           type="button"
-          aria-label="ضبط الخريطة على كل المواقع"
+          aria-label={tr("ضبط الخريطة على كل المواقع", "Fit map to all places")}
           onClick={() => setMoved(null)}
           className={ctrl}
         >
@@ -2381,7 +2469,7 @@ function TripMap({
 
       {sel && (
         <div
-          dir="rtl"
+          dir={LANG === "ar" ? "rtl" : "ltr"}
           onPointerDown={(e) => e.stopPropagation()}
           className="absolute inset-x-3 bottom-8 z-40 rounded-2xl border border-[#D5DED7] bg-white p-3 shadow-xl sm:inset-x-auto sm:right-3 sm:w-80"
         >
@@ -2403,7 +2491,7 @@ function TripMap({
             </div>
             <button
               type="button"
-              aria-label="إغلاق"
+              aria-label={tr("إغلاق", "Close")}
               onClick={() => onSelect(null)}
               className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#5D6C62] hover:bg-[#F2F5F1]"
             >
@@ -2417,10 +2505,13 @@ function TripMap({
           )}
           <p className="mt-1 text-xs text-[#4A5A50]">
             {sel.isSelectedHotel
-              ? "الفندق المختار"
+              ? tr("الفندق المختار", "Selected hotel")
               : sel.days.length > 0
-                ? `في الجدول: اليوم ${sel.days.join("، ")}`
-                : "خيار بديل غير موجود في الجدول"}
+                ? tr(
+                  `في الجدول: اليوم ${sel.days.join("، ")}`,
+                  `In schedule: day ${sel.days.join(", ")}`
+                )
+                : tr("خيار بديل غير موجود في الجدول", "Alternative, not in the schedule")}
           </p>
         </div>
       )}
@@ -2454,9 +2545,11 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
     <div className={`${cardClass} p-6`} data-testid="budget-panel">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className={`${kufi.className} font-bold`}>ملخص الميزانية</h3>
+          <h3 className={`${headFont()} font-bold`}>
+            {tr("ملخص الميزانية", "Budget summary")}
+          </h3>
           <p className="mt-1 text-xs text-[#5D6C62]">
-            عدد المسافرين: {people}
+            {tr("عدد المسافرين", "Travelers")}: {people}
           </p>
         </div>
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#E6EEE8] text-[#0F3D2E]">
@@ -2468,28 +2561,34 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
         className={`mt-5 rounded-2xl p-5 text-white ${over ? "bg-[#B3261E]" : "bg-[#0F3D2E]"}`}
       >
         <p className="text-sm text-white/80">
-          {unknown > 0 ? "إجمالي البنود المعروفة" : "الإجمالي المقدّر"}
+          {unknown > 0
+            ? tr("إجمالي البنود المعروفة", "Total of known items")
+            : tr("الإجمالي المقدّر", "Estimated total")}
         </p>
         <p
           data-testid="budget-total"
-          className={`${kufi.className} mt-1 text-2xl font-bold`}
+          className={`${headFont()} mt-1 text-2xl font-bold`}
         >
           {money(total)}
         </p>
         <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-white/20 pt-3 text-sm">
-          <span>ميزانيتك: {money(limit)}</span>
+          <span>
+            {tr("ميزانيتك", "Your budget")}: {money(limit)}
+          </span>
           <span data-testid="budget-remaining">
             {remaining === null
-              ? "المتبقي غير متوفر"
+              ? tr("المتبقي غير متوفر", "Remaining N/A")
               : over
-                ? `تجاوز بـ ${money(-remaining)}`
-                : `المتبقي ${money(remaining)}`}
+                ? tr(`تجاوز بـ ${money(-remaining)}`, `Over by ${money(-remaining)}`)
+                : tr(`المتبقي ${money(remaining)}`, `Remaining ${money(remaining)}`)}
           </span>
         </div>
         {unknown > 0 && (
           <p className="mt-2 text-xs leading-6 text-white/85">
-            الإجمالي لا يشمل {plural(unknown, "بندًا واحدًا", "بندين", "بنود", "بندًا")}{" "}
-            بلا سعر، فالتكلفة الفعلية قد تكون أعلى.
+            {tr(
+              `الإجمالي لا يشمل ${plural(unknown, "بندًا واحدًا", "بندين", "بنود", "بندًا")} بلا سعر، فالتكلفة الفعلية قد تكون أعلى.`,
+              `The total excludes ${plural(unknown, "", "", "", "", ["item", "items"])} without a price, so the real cost may be higher.`
+            )}
           </p>
         )}
       </div>
@@ -2498,7 +2597,7 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
         <div
           className="mt-4 flex h-3 overflow-hidden rounded-full bg-[#E3E9E5]"
           role="img"
-          aria-label="توزيع التكلفة حسب البند"
+          aria-label={tr("توزيع التكلفة حسب البند", "Cost breakdown by category")}
         >
           {lines
             .filter((l) => (l.total ?? 0) > 0)
@@ -2543,7 +2642,7 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
                       </Chip>
                     )}
                     {l.unknown > 0 && (
-                      <Chip cls={BASIS_META.unknown.cls}>{l.unknown} بلا سعر</Chip>
+                      <Chip cls={BASIS_META.unknown.cls}>{l.unknown} {tr("بلا سعر", "unpriced")}</Chip>
                     )}
                   </span>
                 </span>
@@ -2569,7 +2668,7 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
                     </span>
                     <span className="whitespace-nowrap font-semibold">
                       {i.amount === null
-                        ? "غير متوفر"
+                        ? tr("غير متوفر", "N/A")
                         : `${i.basis === "estimated" && i.amount > 0 ? "≈ " : ""}${money(i.amount)}`}
                     </span>
                   </li>
@@ -2581,9 +2680,9 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
 
       <dl className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
         {[
-          { l: "من بيانات النظام", v: money(budget.confirmed), c: BASIS_META.confirmed.cls },
-          { l: "تقديري", v: money(budget.estimated), c: BASIS_META.estimated.cls },
-          { l: "بلا سعر", v: String(unknown), c: BASIS_META.unknown.cls },
+          { l: BASIS_META.confirmed.label, v: money(budget.confirmed), c: BASIS_META.confirmed.cls },
+          { l: BASIS_META.estimated.label, v: money(budget.estimated), c: BASIS_META.estimated.cls },
+          { l: tr("بلا سعر", "Unpriced"), v: String(unknown), c: BASIS_META.unknown.cls },
         ].map((x) => (
           <div key={x.l} className={`rounded-xl p-2 ${x.c}`}>
             <dt>{x.l}</dt>
@@ -2593,9 +2692,447 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
       </dl>
 
       <p className={`mt-3 ${mutedNote}`}>
-        الإقامة محسوبة لغرفة واحدة، ولا تشمل الميزانية تكلفة الوصول إلى المدينة
-        والمغادرة منها.
+        {tr(
+          "الإقامة محسوبة لغرفة واحدة، ولا تشمل الميزانية تكلفة الوصول إلى المدينة والمغادرة منها.",
+          "Accommodation is for one room. The budget excludes travel to and from the city."
+        )}
       </p>
+    </div>
+  );
+}
+
+/* ==============================================================
+   مساعد درب طيب (شات بوت)
+   يرسل المحادثة إلى /api/chat/ في الـ Backend، وهو الذي يبحث في
+   الإنترنت ويرد بلغة المستخدم. لا توجد أي مفاتيح في هذا الملف.
+   ============================================================== */
+
+type ChatSource = { title: string; url: string };
+type ChatMsg = {
+  role: "user" | "assistant";
+  content: string;
+  sources?: ChatSource[];
+};
+
+const CHAT_URL = API_URL.replace(/\/api\/trips\/?$/, "/api/chat/");
+const CHAT_HISTORY = 12;
+
+const safeHref = (url: string) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+};
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+/* Markdown مبسّط وآمن: روابط، **عريض**، قوائم، فقرات — بدون HTML خام */
+function inlineMd(text: string, keyBase: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const rx = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s)]+)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let i = 0;
+  while ((m = rx.exec(text)) !== null) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const key = `${keyBase}-${i++}`;
+    if (m[3]) {
+      out.push(<strong key={key}>{m[3]}</strong>);
+    } else {
+      const href = safeHref(m[2] ?? m[4]);
+      const label = m[1] ?? hostOf(m[4]);
+      out.push(
+        href ? (
+          <a
+            key={key}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#0F3D2E] underline decoration-[#0F3D2E]/30 underline-offset-2"
+          >
+            {label}
+          </a>
+        ) : (
+          label
+        )
+      );
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+function RichText({ text }: { text: string }) {
+  const blocks: ReactNode[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flush = () => {
+    if (!list) return;
+    const Tag = list.ordered ? "ol" : "ul";
+    const n = blocks.length;
+    blocks.push(
+      <Tag
+        key={`l${n}`}
+        className={`space-y-1 ps-5 ${list.ordered ? "list-decimal" : "list-disc"}`}
+      >
+        {list.items.map((it, j) => (
+          <li key={j}>{inlineMd(it, `l${n}-${j}`)}</li>
+        ))}
+      </Tag>
+    );
+    list = null;
+  };
+  text.split("\n").forEach((raw, n) => {
+    const line = raw.trim().replace(/^#{1,6}\s+/, "");
+    const bullet = line.match(/^[-*•]\s+(.*)$/);
+    const numbered = line.match(/^\d+[.)]\s+(.*)$/);
+    if (bullet || numbered) {
+      const ordered = !!numbered;
+      if (list && list.ordered !== ordered) flush();
+      list ??= { ordered, items: [] };
+      list.items.push((bullet ?? numbered)![1]);
+      return;
+    }
+    flush();
+    if (line) blocks.push(<p key={`p${n}`}>{inlineMd(line, `p${n}`)}</p>);
+  });
+  flush();
+  return <div className="space-y-2">{blocks}</div>;
+}
+
+function ChatBot({
+  lang,
+  tripContext,
+  onOpenChange,
+}: {
+  lang: Lang;
+  tripContext: string | null;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const abortRef = useRef<AbortController | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const toggle = (v: boolean) => {
+    setOpen(v);
+    onOpenChange?.(v);
+  };
+
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, busy, error]);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const suggestions = [
+    tr("ما أفضل وقت لزيارة جبل أحد؟", "When is the best time to visit Mount Uhud?"),
+    tr("مطاعم شعبية قريبة من المسجد النبوي", "Local restaurants near the Prophet's Mosque"),
+    tr("تجارب مميزة لا تفوتني في المدينة", "Unique experiences I shouldn't miss in Madinah"),
+    tr("كيف أحجز موعد زيارة الروضة الشريفة؟", "How do I book a visit to the Rawdah?"),
+  ];
+
+  const send = async (text: string, base: ChatMsg[] = messages) => {
+    const content = text.trim();
+    if (!content || busy) return;
+    const next: ChatMsg[] = [...base, { role: "user", content }];
+    setMessages(next);
+    setInput("");
+    setError("");
+    setBusy(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const res = await fetch(CHAT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: next
+            .slice(-CHAT_HISTORY)
+            .map(({ role, content }) => ({ role, content })),
+          ui_language: lang,
+          trip_context: tripContext,
+        }),
+        signal: controller.signal,
+      });
+      let data: Item | null = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+      if (!res.ok || typeof data?.reply !== "string") {
+        throw new Error(
+          res.status === 429
+            ? tr("المساعد مشغول الآن، حاول بعد قليل.", "The assistant is busy, try again shortly.")
+            : res.status === 503
+              ? tr(
+                  "المساعد غير مفعّل على الخادم (مفتاح OpenAI غير مضبوط).",
+                  "The assistant isn't set up on the server (OpenAI key missing)."
+                )
+              : tr("تعذر الحصول على إجابة. حاول مرة أخرى.", "Couldn't get an answer. Please try again.")
+        );
+      }
+      const sources: ChatSource[] = Array.isArray(data.sources)
+        ? data.sources.filter(
+            (s: unknown): s is ChatSource =>
+              isObj(s) && typeof s.url === "string" && !!safeHref(s.url)
+          )
+        : [];
+      setMessages([...next, { role: "assistant", content: data.reply, sources }]);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setMessages(base);
+        setInput(content);
+      } else {
+        setError(
+          err instanceof TypeError
+            ? tr(
+                "تعذر الاتصال بالخادم. تأكد من تشغيل الـ Backend.",
+                "Could not reach the server. Make sure the backend is running."
+              )
+            : (err as Error).message
+        );
+      }
+    } finally {
+      abortRef.current = null;
+      setBusy(false);
+    }
+  };
+
+  /* إعادة المحاولة: نحذف آخر سؤال لم يُجب عنه ثم نرسله من جديد */
+  const retry = () => {
+    const last = messages[messages.length - 1];
+    if (last?.role === "user") send(last.content, messages.slice(0, -1));
+  };
+
+  return (
+    <div className="print:hidden">
+      {!open && (
+        <button
+          type="button"
+          onClick={() => toggle(true)}
+          className={`fixed bottom-4 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[#0F3D2E] pe-5 ps-4 text-sm font-semibold text-white shadow-xl shadow-[#0F3D2E]/25 transition hover:bg-[#0B2E22] ${focusRing}`}
+        >
+          <Icon name="chat" className="h-6 w-6" />
+          {tr("اسأل المساعد", "Ask the assistant")}
+        </button>
+      )}
+
+      {open && (
+        <section
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="chat-title"
+          dir={lang === "ar" ? "rtl" : "ltr"}
+          className="fixed inset-x-2 bottom-2 top-2 z-50 flex flex-col overflow-hidden rounded-3xl border border-[#D5DED7] bg-white shadow-2xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-auto sm:h-[620px] sm:max-h-[calc(100vh-2rem)] sm:w-[400px]"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") toggle(false);
+          }}
+        >
+          <header className="flex items-center gap-3 bg-[#0F3D2E] px-4 py-3 text-white">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15">
+              <Icon name="chat" className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 id="chat-title" className={`${headFont()} text-sm font-bold`}>
+                {tr("مساعد درب طيب", "Darb Tayyib assistant")}
+              </h2>
+              <p className="text-xs text-white/75">
+                {tr("اسأل بأي لغة عن المدينة ومنطقتها", "Ask in any language about Madinah and its region")}
+              </p>
+            </div>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  abortRef.current?.abort();
+                  setMessages([]);
+                  setError("");
+                }}
+                aria-label={tr("محادثة جديدة", "New conversation")}
+                title={tr("محادثة جديدة", "New conversation")}
+                className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/15"
+              >
+                <Icon name="trash" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => toggle(false)}
+              aria-label={tr("إغلاق المساعد", "Close assistant")}
+              className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/15"
+            >
+              <Icon name="close" />
+            </button>
+          </header>
+
+          <div
+            ref={listRef}
+            role="log"
+            aria-live="polite"
+            className="flex-1 space-y-3 overflow-y-auto bg-[#F7F9F7] p-4 text-sm leading-7"
+          >
+            {messages.length === 0 && (
+              <div className="space-y-3">
+                <div className="rounded-2xl rounded-ss-md bg-white p-3 shadow-sm">
+                  {tr(
+                    "أهلًا بك! اسألني عن الأماكن والتجارب والمطاعم والتنقل في المدينة المنورة ومنطقتها، وسأبحث لك في الإنترنت وأرفق المصادر.",
+                    "Welcome! Ask me about places, experiences, food and getting around in Madinah and its region. I'll search the web and include sources."
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => send(s)}
+                      className={`rounded-full border border-[#D5DED7] bg-white px-3 py-1.5 text-start text-xs hover:border-[#0F3D2E] ${focusRing}`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {messages.map((m, i) =>
+              m.role === "user" ? (
+                <div key={i} className="flex justify-end">
+                  <p
+                    dir="auto"
+                    className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-se-md bg-[#0F3D2E] px-3 py-2 text-white"
+                  >
+                    {m.content}
+                  </p>
+                </div>
+              ) : (
+                <div key={i} data-testid="chat-answer" className="max-w-[92%]">
+                  <div
+                    dir="auto"
+                    className="rounded-2xl rounded-ss-md bg-white p-3 shadow-sm"
+                  >
+                    <RichText text={m.content} />
+                  </div>
+                  {m.sources && m.sources.length > 0 && (
+                    <div className="mt-2">
+                      <p className="mb-1 text-xs text-[#5D6C62]">
+                        {tr("المصادر", "Sources")}
+                      </p>
+                      <ul className="flex flex-wrap gap-1.5">
+                        {m.sources.map((s) => (
+                          <li key={s.url}>
+                            <a
+                              href={safeHref(s.url) ?? undefined}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={s.title}
+                              className="inline-flex max-w-[220px] items-center gap-1 rounded-full border border-[#D5DED7] bg-white px-2.5 py-1 text-xs hover:border-[#0F3D2E]"
+                            >
+                              <span className="truncate">{hostOf(s.url)}</span>
+                              <Icon name="external" className="h-3 w-3" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )
+            )}
+
+            {busy && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-2xl bg-white p-3 text-[#5D6C62] shadow-sm"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-[#E3E9E5] border-t-[#0F3D2E]"
+                />
+                {tr("يبحث ويكتب الإجابة...", "Searching and writing the answer...")}
+                <button
+                  type="button"
+                  onClick={() => abortRef.current?.abort()}
+                  className="ms-auto text-xs underline"
+                >
+                  {tr("إيقاف", "Stop")}
+                </button>
+              </div>
+            )}
+
+            {error && (
+              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-700">
+                <p>{error}</p>
+                <button type="button" onClick={retry} className="mt-1 text-xs font-semibold underline">
+                  {tr("إعادة المحاولة", "Try again")}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(input);
+            }}
+            className="border-t border-[#E4EAE5] p-3"
+          >
+            <div className="flex items-end gap-2">
+              <label htmlFor="chat-input" className="sr-only">
+                {tr("اكتب سؤالك", "Type your question")}
+              </label>
+              <textarea
+                id="chat-input"
+                ref={inputRef}
+                dir="auto"
+                rows={1}
+                maxLength={2000}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send(input);
+                  }
+                }}
+                placeholder={tr("اكتب سؤالك بأي لغة...", "Ask in any language...")}
+                className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-[#D5DED7] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E] focus:ring-4 focus:ring-[#0F3D2E]/10"
+              />
+              <button
+                type="submit"
+                disabled={busy || !input.trim()}
+                aria-label={tr("إرسال", "Send")}
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#0F3D2E] text-white disabled:opacity-40 ${focusRing}`}
+              >
+                <Icon name="send" className="h-5 w-5 rtl:-scale-x-100" />
+              </button>
+            </div>
+            <p className="mt-2 text-[11px] leading-5 text-[#5D6C62]">
+              {tr(
+                "الإجابات من الإنترنت بالذكاء الاصطناعي وقد تحتوي أخطاء، فتحقق من المصادر.",
+                "Answers come from the web via AI and may contain mistakes. Check the sources."
+              )}
+            </p>
+          </form>
+        </section>
+      )}
     </div>
   );
 }
@@ -2605,6 +3142,10 @@ function BudgetPanel({ budget, people }: { budget: Budget; people: number }) {
    ============================================================== */
 
 export default function Home() {
+  /* ---------- اللغة ---------- */
+  const [lang, setLang] = useState<Lang>("ar");
+  /* كل النصوص التي تُبنى أثناء هذا الرسم تقرأ هذه القيمة */
+  applyLang(lang);
   /* ---------- نموذج الإدخال وبيانات المستخدم ---------- */
   const [form, setForm] = useState<Profile>(DEFAULT_PROFILE);
   const [remember, setRemember] = useState(true);
@@ -2653,6 +3194,7 @@ export default function Home() {
   const [saved, setSaved] = useState<SavedTrip[]>([]);
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const mapSectionRef = useRef<HTMLElement>(null);
@@ -2663,6 +3205,8 @@ export default function Home() {
   /* استعادة البيانات بعد التحميل حتى لا يختلف HTML الخادم عن المتصفح */
   useEffect(() => {
     const t = setTimeout(() => {
+      const storedLang = readStore(LANG_KEY);
+      if (storedLang === "ar" || storedLang === "en") setLang(storedLang);
       setSaved(readSaved());
       const p = readProfile();
       if (p) {
@@ -2677,7 +3221,7 @@ export default function Home() {
   useEffect(() => {
     if (!loading) return;
     const t = setInterval(
-      () => setStage((s) => Math.min(s + 1, STAGES.length - 1)),
+      () => setStage((s) => Math.min(s + 1, STAGE_COUNT - 1)),
       3500
     );
     return () => clearInterval(t);
@@ -2690,6 +3234,18 @@ export default function Home() {
   }, [notice]);
 
   const say = (text: string, ok = true) => setNotice({ text, ok });
+
+  /* اتجاه الصفحة ولغتها على مستوى المستند أيضًا (للقارئ الآلي والطباعة) */
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+
+  const switchLang = (next: Lang) => {
+    setLang(next);
+    setNotice(null);
+    writeStore(LANG_KEY, next);
+  };
 
   /* ==============================
      بيانات المستخدم
@@ -2712,14 +3268,14 @@ export default function Home() {
 
   const forgetProfile = (reset: boolean) => {
     if (!writeStore(PROFILE_KEY, null)) {
-      say("تعذر حذف البيانات: التخزين المحلي غير متاح.", false);
+      say(tr("تعذر حذف البيانات: التخزين المحلي غير متاح.", "Could not delete data: local storage is unavailable."), false);
       return;
     }
     storedRef.current = {};
     setHasStored(false);
     setRemember(false);
     if (reset) setForm(DEFAULT_PROFILE);
-    say("حُذفت بياناتك المحفوظة من هذا المتصفح. الرحلات المحفوظة لم تتأثر.");
+    say(tr("حُذفت بياناتك المحفوظة من هذا المتصفح. الرحلات المحفوظة لم تتأثر.", "Your saved details were deleted from this browser. Saved trips were not affected."));
   };
 
   const toggleRemember = (on: boolean) => {
@@ -2730,9 +3286,9 @@ export default function Home() {
     }
     if (persist(form)) {
       setRemember(true);
-      say("حُفظت بياناتك في هذا المتصفح.");
+      say(tr("حُفظت بياناتك في هذا المتصفح.", "Your details were saved in this browser."));
     } else {
-      say("تعذر الحفظ: التخزين المحلي غير متاح أو ممتلئ.", false);
+      say(tr("تعذر الحفظ: التخزين المحلي غير متاح أو ممتلئ.", "Could not save: local storage is unavailable or full."), false);
     }
   };
 
@@ -2765,15 +3321,15 @@ export default function Home() {
 
   const createTrip = async () => {
     const { city, days, budget, travelers } = form;
-    if (!city.trim()) return setError("أدخل اسم الوجهة.");
+    if (!city.trim()) return setError(tr("أدخل اسم الوجهة.", "Enter a destination."));
     if (!Number.isInteger(days) || days < 1) {
-      return setError("عدد الأيام يجب أن يكون رقمًا صحيحًا لا يقل عن 1.");
+      return setError(tr("عدد الأيام يجب أن يكون رقمًا صحيحًا لا يقل عن 1.", "Days must be a whole number of at least 1."));
     }
     if (!Number.isFinite(budget) || budget <= 0) {
-      return setError("أدخل ميزانية صحيحة أكبر من صفر.");
+      return setError(tr("أدخل ميزانية صحيحة أكبر من صفر.", "Enter a valid budget greater than zero."));
     }
     if (!Number.isInteger(travelers) || travelers < 1) {
-      return setError("عدد المسافرين يجب أن يكون رقمًا صحيحًا لا يقل عن 1.");
+      return setError(tr("عدد المسافرين يجب أن يكون رقمًا صحيحًا لا يقل عن 1.", "Travelers must be a whole number of at least 1."));
     }
     if (remember) persist(form);
 
@@ -2806,11 +3362,11 @@ export default function Home() {
         throw new Error(
           typeof data?.detail === "string" && data.detail
             ? data.detail
-            : "حدث خطأ في إنشاء الرحلة"
+            : tr("حدث خطأ في إنشاء الرحلة", "Something went wrong while creating the trip")
         );
       }
       if (!isObj(data) || !isObj(data.data)) {
-        throw new Error("استجابة الخادم لا تحتوي على بيانات الرحلة.");
+        throw new Error(tr("استجابة الخادم لا تحتوي على بيانات الرحلة.", "The server response has no trip data."));
       }
 
       const nextCtx: TripContext = {
@@ -2829,14 +3385,14 @@ export default function Home() {
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         setError(
-          "تم إلغاء الانتظار من المتصفح. قد يكون الخادم ما زال يعالج الطلب."
+          tr("تم إلغاء الانتظار من المتصفح. قد يكون الخادم ما زال يعالج الطلب.", "Waiting was cancelled in the browser. The server may still be processing the request.")
         );
       } else if (err instanceof TypeError) {
         setError(
-          "تعذر الاتصال بالخادم. تأكد من تشغيل الـ Backend ثم حاول مرة أخرى."
+          tr("تعذر الاتصال بالخادم. تأكد من تشغيل الـ Backend ثم حاول مرة أخرى.", "Could not reach the server. Make sure the backend is running, then try again.")
         );
       } else {
-        setError((err instanceof Error && err.message) || "حدث خطأ غير متوقع.");
+        setError((err instanceof Error && err.message) || tr("حدث خطأ غير متوقع.", "An unexpected error occurred."));
       }
     } finally {
       abortRef.current = null;
@@ -2850,9 +3406,11 @@ export default function Home() {
 
   const trip: Item | undefined = result?.data;
   const model = useMemo(() => readTrip(trip, ctx), [trip, ctx]);
+  /* lang ضمن الاعتماديات لأن ملاحظات الميزانية نصوص تتبع اللغة */
   const plan = useMemo(
     () => (model ? buildPlan(model, ctx, hotelIdx, overrides) : null),
-    [model, ctx, hotelIdx, overrides]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [model, ctx, hotelIdx, overrides, lang]
   );
 
   const usedItems = plan
@@ -2905,6 +3463,27 @@ export default function Home() {
         )
         .sort((a, b) => placeScore(b) - placeScore(a))
     : [];
+
+  /* ملخص نصي للرحلة يُرسل للمساعد حتى يجيب في سياقها */
+  const tripContext = (() => {
+    if (!plan || !model) return null;
+    const lines = [
+      `City: ${model.city}`,
+      `Days: ${model.days}`,
+      `Travelers: ${ctx.travelers}`,
+      plan.hotel ? `Hotel: ${originalName(plan.hotel)}` : "",
+      ...Object.entries(plan.stops).map(
+        ([d, stops]) =>
+          `Day ${d}: ${stops
+            .filter((s) => s.status !== "empty")
+            .map((s) => `${s.item.time ? `${s.item.time} ` : ""}${originalName(s.item)}`)
+            .join("; ")}`
+      ),
+      plan.budget.limit !== null ? `Budget: ${plan.budget.limit} SAR` : "",
+      plan.budget.total !== null ? `Estimated cost: ${Math.round(plan.budget.total)} SAR` : "",
+    ];
+    return lines.filter(Boolean).join("\n").slice(0, 3500);
+  })();
 
   /* ---------- نقاط الخريطة ---------- */
 
@@ -2987,18 +3566,20 @@ export default function Home() {
 
   const changeText = (next: Budget | null) => {
     const before = plan?.budget.total ?? null;
-    if (!next || next.total === null) return "الإجمالي غير متوفر.";
+    if (!next || next.total === null) return tr("الإجمالي غير متوفر.", "Total not available.");
     const diff = before === null ? 0 : Math.round(next.total) - Math.round(before);
     const delta =
-      diff === 0 ? "" : ` (${diff > 0 ? "زيادة" : "توفير"} ${money(Math.abs(diff))})`;
-    return `الإجمالي الآن ${money(next.total)}${delta}.`;
+      diff === 0
+        ? ""
+        : ` (${diff > 0 ? tr("زيادة", "up") : tr("توفير", "down")} ${money(Math.abs(diff))})`;
+    return tr(`الإجمالي الآن ${money(next.total)}${delta}.`, `Total is now ${money(next.total)}${delta}.`);
   };
 
   const chooseHotel = (i: number) => {
     if (!model) return;
     setHotelIdx(i);
     say(
-      `تم اختيار ${nameText(model.hotels[i])}. ${changeText(totalWith(i, overrides))}`
+      `${tr("تم اختيار", "Selected")} ${nameText(model.hotels[i])}. ${changeText(totalWith(i, overrides))}`
     );
   };
 
@@ -3021,7 +3602,7 @@ export default function Home() {
     setTargetSlot(null);
     setPickFor(null);
     say(
-      `تم وضع ${nameText(alt)} في اليوم ${stop.day}. ${changeText(totalWith(hotelIdx, next))}`
+      `${tr(`تم وضع ${nameText(alt)} في اليوم ${stop.day}.`, `${nameText(alt)} added to day ${stop.day}.`)} ${changeText(totalWith(hotelIdx, next))}`
     );
   };
 
@@ -3029,7 +3610,7 @@ export default function Home() {
     const next = { ...overrides };
     delete next[slot];
     setOverrides(next);
-    say(`تمت استعادة الخيار الأصلي. ${changeText(totalWith(hotelIdx, next))}`);
+    say(`${tr("تمت استعادة الخيار الأصلي.", "Original option restored.")} ${changeText(totalWith(hotelIdx, next))}`);
   };
 
   const go = (v: ViewName) => {
@@ -3082,9 +3663,9 @@ export default function Home() {
     const next = [entry, ...saved];
     if (writeStore(STORAGE_KEY, next)) {
       setSaved(next);
-      say("تم حفظ الرحلة في هذا المتصفح.");
+      say(tr("تم حفظ الرحلة في هذا المتصفح.", "Trip saved in this browser."));
     } else {
-      say("تعذر الحفظ: التخزين المحلي غير متاح أو ممتلئ.", false);
+      say(tr("تعذر الحفظ: التخزين المحلي غير متاح أو ممتلئ.", "Could not save: local storage is unavailable or full."), false);
     }
   };
 
@@ -3102,9 +3683,9 @@ export default function Home() {
     const next = saved.filter((s) => s.id !== id);
     if (writeStore(STORAGE_KEY, next)) {
       setSaved(next);
-      say("حُذفت الرحلة.");
+      say(tr("حُذفت الرحلة.", "Trip deleted."));
     } else {
-      say("تعذر حذف الرحلة: التخزين المحلي غير متاح.", false);
+      say(tr("تعذر حذف الرحلة: التخزين المحلي غير متاح.", "Could not delete the trip: local storage is unavailable."), false);
     }
     setConfirmDelete(null);
   };
@@ -3141,7 +3722,7 @@ export default function Home() {
       <span className="inline-flex items-center gap-2">
         <button
           type="button"
-          aria-label="زيادة عدد المسافرين"
+          aria-label={tr("زيادة عدد المسافرين", "More travelers")}
           onClick={() => onChange(value + 1)}
           className={cls}
         >
@@ -3152,7 +3733,7 @@ export default function Home() {
         </span>
         <button
           type="button"
-          aria-label="تقليل عدد المسافرين"
+          aria-label={tr("تقليل عدد المسافرين", "Fewer travelers")}
           disabled={value <= 1}
           onClick={() => onChange(value - 1)}
           className={cls}
@@ -3167,7 +3748,8 @@ export default function Home() {
     const c = getCoords(item);
     return c && from ? (
       <p>
-        ≈ {kmText(directKm(c, from))} عن {label} (مسافة مباشرة)
+        ≈ {kmText(directKm(c, from))}{" "}
+        {tr(`عن ${label} (مسافة مباشرة)`, `from ${label} (straight line)`)}
       </p>
     ) : null;
   };
@@ -3189,16 +3771,18 @@ export default function Home() {
         }
       >
         {missing
-          ? "سعره غير متوفر، لذلك لن يدخل في الإجمالي"
+          ? tr("سعره غير متوفر، لذلك لن يدخل في الإجمالي", "No price, so it won't be in the total")
           : diff === 0
-            ? "لا يغيّر الإجمالي"
-            : `${diff > 0 ? "يزيد" : "يخفّض"} الإجمالي ${money(Math.abs(diff))}`}
+            ? tr("لا يغيّر الإجمالي", "No change to the total")
+            : diff > 0
+              ? tr(`يزيد الإجمالي ${money(diff)}`, `Adds ${money(diff)} to the total`)
+              : tr(`يخفّض الإجمالي ${money(-diff)}`, `Saves ${money(-diff)}`)}
       </p>
     );
   };
 
   const labelCls = "mb-2 block text-sm font-medium text-[#4A5A50]";
-  const h3 = `${kufi.className} text-xl font-bold`;
+  const h3 = `${headFont()} text-xl font-bold`;
 
   /* ==============================================================
      العرض
@@ -3206,8 +3790,8 @@ export default function Home() {
 
   return (
     <main
-      dir="rtl"
-      lang="ar"
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      lang={lang}
       className={`${plex.className} min-h-screen w-full bg-[#F2F5F1] text-[#14201A]`}
     >
       {/* ================= الهيدر ================= */}
@@ -3219,18 +3803,45 @@ export default function Home() {
             src={LOGO_SRC}
             width={LOGO_W}
             height={LOGO_H}
-            alt="درب طيب"
+            alt={tr("درب طيب", "Darb Tayyib")}
             className="h-[88px] w-auto"
           />
+          <div className="flex max-w-full flex-wrap items-center gap-2">
           <nav
-            aria-label="التنقل الرئيسي"
+            aria-label={tr("التنقل الرئيسي", "Main navigation")}
             className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#ECF1ED] p-1 print:hidden"
           >
-            {navBtn("plan", "تخطيط رحلة")}
-            {navBtn("trip", "رحلتي", !plan)}
-            {navBtn("options", "الفنادق والمطاعم", !plan)}
-            {navBtn("saved", saved.length > 0 ? `المحفوظة (${saved.length})` : "المحفوظة")}
+            {navBtn("plan", tr("تخطيط رحلة", "Plan"))}
+            {navBtn("trip", tr("رحلتي", "My trip"), !plan)}
+            {navBtn("options", tr("الفنادق والمطاعم", "Hotels & restaurants"), !plan)}
+            {navBtn("saved", `${tr("المحفوظة", "Saved")}${saved.length > 0 ? ` (${saved.length})` : ""}`)}
           </nav>
+          <div
+            role="group"
+            aria-label={tr("لغة الواجهة", "Interface language")}
+            className="flex rounded-full border border-[#D5DED7] p-1 print:hidden"
+          >
+            {(
+              [
+                ["ar", "العربية"],
+                ["en", "English"],
+              ] as [Lang, string][]
+            ).map(([code, label]) => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                aria-pressed={lang === code}
+                onClick={() => switchLang(code)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${focusRing} ${
+                  lang === code ? "bg-[#0F3D2E] text-white" : "text-[#33443A] hover:bg-[#ECF1ED]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          </div>
         </div>
       </header>
 
@@ -3244,14 +3855,13 @@ export default function Home() {
           >
             <div className="mx-auto max-w-6xl px-4 pb-32 pt-12 sm:px-6">
               <h1
-                className={`${kufi.className} max-w-2xl text-3xl font-bold leading-[1.6] md:text-5xl md:leading-[1.5]`}
+                className={`${headFont()} max-w-2xl text-3xl font-bold leading-[1.6] md:text-5xl md:leading-[1.5]`}
               >
-                رحلتك إلى المدينة المنورة، مرتبة يومًا بيوم
+                {tr("رحلتك إلى المدينة المنورة، مرتبة يومًا بيوم", "Your trip to Madinah, planned day by day")}
               </h1>
               <p className="mt-4 max-w-xl text-lg leading-8 text-white/80">
-                {form.name.trim() ? `أهلًا ${form.name.trim()}. ` : ""}
-                حدد المدة والميزانية، ثم بدّل الفندق والمطاعم والأماكن كما يناسبك
-                وتابع أثر كل تغيير على ميزانيتك.
+                {form.name.trim() ? `${tr("أهلًا", "Welcome")} ${form.name.trim()}. ` : ""}
+                {tr("حدد المدة والميزانية، ثم بدّل الفندق والمطاعم والأماكن كما يناسبك وتابع أثر كل تغيير على ميزانيتك.", "Set the length and budget, then swap the hotel, restaurants and places as you like and watch how each change affects your budget.")}
               </p>
             </div>
           </div>
@@ -3268,7 +3878,7 @@ export default function Home() {
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <label htmlFor="city" className={labelCls}>
-                    الوجهة
+                    {tr("الوجهة", "Destination")}
                   </label>
                   <input
                     id="city"
@@ -3280,7 +3890,7 @@ export default function Home() {
                 </div>
                 <div>
                   <label htmlFor="days" className={labelCls}>
-                    عدد الأيام
+                    {tr("عدد الأيام", "Days")}
                   </label>
                   <input
                     id="days"
@@ -3293,7 +3903,7 @@ export default function Home() {
                 </div>
                 <div>
                   <label htmlFor="budget" className={labelCls}>
-                    الميزانية الكلية (ريال)
+                    {tr("الميزانية الكلية (ريال)", "Total budget (SAR)")}
                   </label>
                   <input
                     id="budget"
@@ -3307,7 +3917,7 @@ export default function Home() {
                 </div>
                 <div>
                   <label htmlFor="travelers" className={labelCls}>
-                    عدد المسافرين
+                    {tr("عدد المسافرين", "Travelers")}
                   </label>
                   <input
                     id="travelers"
@@ -3323,19 +3933,18 @@ export default function Home() {
               </div>
 
               <fieldset className="mt-7 border-t border-[#E4EAE5] pt-6">
-                <legend className="sr-only">بياناتك وتفضيلاتك</legend>
-                <h2 className={`${kufi.className} font-bold`}>
-                  بياناتك وتفضيلاتك (اختياري)
+                <legend className="sr-only">{tr("بياناتك وتفضيلاتك", "Your details and preferences")}</legend>
+                <h2 className={`${headFont()} font-bold`}>
+                  {tr("بياناتك وتفضيلاتك (اختياري)", "Your details and preferences (optional)")}
                 </h2>
                 <p className={`mt-1 ${mutedNote}`}>
-                  تُستخدم لترتيب الخيارات وحساب الميزانية هنا في المتصفح، ولا
-                  تُرسل إلى الخادم.
+                  {tr("تُستخدم لترتيب الخيارات وحساب الميزانية هنا في المتصفح، ولا تُرسل إلى الخادم.", "Used to rank options and calculate the budget here in your browser. Not sent to the server.")}
                 </p>
 
                 <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <label htmlFor="name" className={labelCls}>
-                      الاسم
+                      {tr("الاسم", "Name")}
                     </label>
                     <input
                       id="name"
@@ -3348,7 +3957,7 @@ export default function Home() {
                   </div>
                   <div>
                     <label htmlFor="priority" className={labelCls}>
-                      الأولوية عند ترتيب الفنادق
+                      {tr("الأولوية عند ترتيب الفنادق", "Hotel ranking priority")}
                     </label>
                     <select
                       id="priority"
@@ -3358,16 +3967,16 @@ export default function Home() {
                       }
                       className={selectClass}
                     >
-                      {Object.entries(PRIORITY_LABEL).map(([v, l]) => (
+                      {PRIORITIES.map((v) => (
                         <option key={v} value={v}>
-                          {l}
+                          {PRIORITY_LABEL(v)}
                         </option>
                       ))}
                     </select>
                   </div>
                   <div>
                     <label htmlFor="transport" className={labelCls}>
-                      وسيلة التنقل داخل المدينة
+                      {tr("وسيلة التنقل داخل المدينة", "Getting around the city")}
                     </label>
                     <select
                       id="transport"
@@ -3379,14 +3988,14 @@ export default function Home() {
                       }
                       className={selectClass}
                     >
-                      <option value="taxi">سيارة أجرة</option>
-                      <option value="car">سيارة خاصة (وقود فقط)</option>
+                      <option value="taxi">{MODE_LABEL("taxi")}</option>
+                      <option value="car">{tr("سيارة خاصة (وقود فقط)", "Private car (fuel only)")}</option>
                     </select>
                   </div>
                 </div>
 
-                <div className="mt-5" role="group" aria-label="اهتماماتك">
-                  <span className={labelCls}>ما الذي تفضّل زيارته؟</span>
+                <div className="mt-5" role="group" aria-label={tr("اهتماماتك", "Your interests")}>
+                  <span className={labelCls}>{tr("ما الذي تفضّل زيارته؟", "What would you like to visit?")}</span>
                   <div className="flex flex-wrap gap-2">
                     {INTEREST_KINDS.map((k) => {
                       const on = form.interests.includes(k);
@@ -3427,7 +4036,7 @@ export default function Home() {
                       onChange={(e) => toggleRemember(e.target.checked)}
                       className="h-4 w-4 accent-[#0F3D2E]"
                     />
-                    تذكّر بياناتي على هذا الجهاز
+                    {tr("تذكّر بياناتي على هذا الجهاز", "Remember my details on this device")}
                   </label>
                   {hasStored && (
                     <button
@@ -3435,7 +4044,7 @@ export default function Home() {
                       onClick={() => forgetProfile(true)}
                       className={btnSmall}
                     >
-                      <Icon name="trash" /> حذف بياناتي المحفوظة
+                      <Icon name="trash" /> {tr("حذف بياناتي المحفوظة", "Delete my saved details")}
                     </button>
                   )}
                 </div>
@@ -3444,7 +4053,7 @@ export default function Home() {
                   disabled={loading}
                   className="h-[50px] w-full rounded-xl bg-[#8F6420] px-10 font-semibold text-white transition hover:bg-[#7A551A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#B8893B]/40 disabled:cursor-not-allowed disabled:bg-[#8C978F] sm:w-auto"
                 >
-                  {loading ? "جاري إعداد الرحلة..." : "أنشئ رحلتي"}
+                  {loading ? tr("جاري إعداد الرحلة...", "Preparing your trip...") : tr("أنشئ رحلتي", "Create my trip")}
                 </button>
               </div>
             </form>
@@ -3469,12 +4078,12 @@ export default function Home() {
                     aria-hidden="true"
                     className="h-8 w-8 animate-spin rounded-full border-4 border-[#E3E9E5] border-t-[#0F3D2E]"
                   />
-                  <h3 className={`${kufi.className} text-lg font-bold`}>
-                    {STAGES[stage]}...
+                  <h3 className={`${headFont()} text-lg font-bold`}>
+                    {STAGES()[stage]}...
                   </h3>
                 </div>
                 <ol className="mt-6 grid gap-2 sm:grid-cols-2">
-                  {STAGES.map((s, i) => (
+                  {STAGES().map((s, i) => (
                     <li
                       key={s}
                       className={`flex items-center gap-3 rounded-xl px-4 py-2 text-sm transition ${
@@ -3498,14 +4107,14 @@ export default function Home() {
                 </ol>
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                   <p className={mutedNote}>
-                    المراحل مؤشر تقريبي؛ الخادم لا يرسل تقدّمًا فعليًا.
+                    {tr("المراحل مؤشر تقريبي؛ الخادم لا يرسل تقدّمًا فعليًا.", "These steps are approximate; the server does not report real progress.")}
                   </p>
                   <button
                     type="button"
                     onClick={() => abortRef.current?.abort()}
                     className={btnGhost}
                   >
-                    إلغاء الانتظار
+                    {tr("إلغاء الانتظار", "Stop waiting")}
                   </button>
                 </div>
               </div>
@@ -3518,16 +4127,16 @@ export default function Home() {
 
       {view === "saved" && (
         <section className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6">
-          <h2 className={`${kufi.className} text-3xl font-bold`}>
-            الرحلات المحفوظة
+          <h2 className={`${headFont()} text-3xl font-bold`}>
+            {tr("الرحلات المحفوظة", "Saved trips")}
           </h2>
           <p className="mt-2 text-sm text-[#5D6C62]">
-            محفوظة في هذا المتصفح فقط، وتُحذف إذا مسحت بيانات المتصفح.
+            {tr("محفوظة في هذا المتصفح فقط، وتُحذف إذا مسحت بيانات المتصفح.", "Stored in this browser only, and removed if you clear browser data.")}
           </p>
 
           {saved.length === 0 ? (
             <div className="mt-8 rounded-3xl border border-dashed border-[#C4CFC7] bg-white p-10 text-center text-[#5D6C62]">
-              لا توجد رحلات محفوظة بعد. أنشئ رحلة ثم اضغط «حفظ الرحلة».
+              {tr("لا توجد رحلات محفوظة بعد. أنشئ رحلة ثم اضغط «حفظ الرحلة».", "No saved trips yet. Create a trip, then press “Save trip”.")}
             </div>
           ) : (
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -3539,15 +4148,16 @@ export default function Home() {
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-lg font-semibold">{cityName(s.form.city)}</h3>
                     {s.rev > 1 && (
-                      <Chip cls="bg-[#F5EAD3] text-[#7A5A1C]">نسخة {s.rev}</Chip>
+                      <Chip cls="bg-[#F5EAD3] text-[#7A5A1C]">{tr("نسخة", "Version")} {s.rev}</Chip>
                     )}
                   </div>
                   <p className="mt-1 text-sm text-[#4A5A50]">
                     {daysText(s.form.days)} · {peopleText(s.form.travelers)}
-                    {s.form.budget > 0 ? ` · ميزانية ${money(s.form.budget)}` : ""}
+                    {s.form.budget > 0 ? ` · ${tr("ميزانية", "budget")} ${money(s.form.budget)}` : ""}
                   </p>
                   <p className="mt-1 text-xs text-[#5D6C62]">
-                    حُفظت في {new Date(s.savedAt).toLocaleString("ar-u-ca-gregory-nu-latn")}
+                    {tr("حُفظت في", "Saved")}{" "}
+                    {new Date(s.savedAt).toLocaleString(tr("ar-u-ca-gregory-nu-latn", "en-GB"))}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button
@@ -3555,7 +4165,7 @@ export default function Home() {
                       onClick={() => openSaved(s)}
                       className={btnPrimary}
                     >
-                      فتح
+                      {tr("فتح", "Open")}
                     </button>
                     {confirmDelete === s.id ? (
                       <>
@@ -3564,14 +4174,14 @@ export default function Home() {
                           onClick={() => deleteSaved(s.id)}
                           className="rounded-xl bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
                         >
-                          تأكيد الحذف
+                          {tr("تأكيد الحذف", "Confirm delete")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(null)}
                           className={btnGhost}
                         >
-                          تراجع
+                          {tr("تراجع", "Cancel")}
                         </button>
                       </>
                     ) : (
@@ -3580,7 +4190,7 @@ export default function Home() {
                         onClick={() => setConfirmDelete(s.id)}
                         className={btnGhost}
                       >
-                        حذف
+                        {tr("حذف", "Delete")}
                       </button>
                     )}
                   </div>
@@ -3603,24 +4213,27 @@ export default function Home() {
           >
             {form.name.trim() && (
               <p className="text-sm text-white/80">
-                خطتك جاهزة يا {form.name.trim()}
+                {tr("خطتك جاهزة يا", "Your plan is ready,")} {form.name.trim()}
               </p>
             )}
             <h2
-              className={`${kufi.className} text-2xl font-bold leading-[1.6] md:text-3xl`}
+              className={`${headFont()} text-2xl font-bold leading-[1.6] md:text-3xl`}
             >
-              رحلة {cityName(model.city)}، {daysText(model.days)}
+              {tr(
+                `رحلة ${cityName(model.city)}، ${daysText(model.days)}`,
+                `${cityName(model.city)} trip, ${daysText(model.days)}`
+              )}
             </h2>
 
             <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <div className="rounded-2xl bg-white/10 p-4">
-                <dt className="text-xs text-white/75">الإقامة</dt>
+                <dt className="text-xs text-white/75">{tr("الإقامة", "Stay")}</dt>
                 <dd className="mt-1 text-lg font-semibold">
                   {nightsText(model.nights)}
                 </dd>
               </div>
               <div className="rounded-2xl bg-white/10 p-4">
-                <dt className="text-xs text-white/75">عدد المسافرين</dt>
+                <dt className="text-xs text-white/75">{tr("عدد المسافرين", "Travelers")}</dt>
                 <dd className="mt-1">
                   {stepper(
                     ctx.travelers,
@@ -3630,14 +4243,16 @@ export default function Home() {
                 </dd>
               </div>
               <div className="rounded-2xl bg-white/10 p-4">
-                <dt className="text-xs text-white/75">ميزانيتك</dt>
+                <dt className="text-xs text-white/75">{tr("ميزانيتك", "Your budget")}</dt>
                 <dd className="mt-1 text-lg font-semibold">
                   {money(plan.budget.limit)}
                 </dd>
               </div>
               <div className="rounded-2xl bg-white/10 p-4">
                 <dt className="text-xs text-white/75">
-                  {plan.budget.unknown > 0 ? "البنود المعروفة" : "التكلفة المقدّرة"}
+                  {plan.budget.unknown > 0
+                    ? tr("البنود المعروفة", "Known items")
+                    : tr("التكلفة المقدّرة", "Estimated cost")}
                 </dt>
                 <dd className="mt-1 text-lg font-semibold">
                   {money(plan.budget.total)}
@@ -3651,19 +4266,19 @@ export default function Home() {
                 onClick={saveTrip}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#D9C096] px-4 py-2 text-sm font-semibold text-[#14201A] transition hover:bg-[#E6D3B0] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
               >
-                <Icon name="save" /> حفظ الرحلة
+                <Icon name="save" /> {tr("حفظ الرحلة", "Save trip")}
               </button>
               <button type="button" onClick={() => go("options")} className={btnOnDark}>
-                <Icon name="hotel" /> خيارات الفنادق والمطاعم
+                <Icon name="hotel" /> {tr("خيارات الفنادق والمطاعم", "Hotel & restaurant options")}
               </button>
               <button type="button" onClick={printTrip} className={btnOnDark}>
-                <Icon name="print" /> طباعة أو PDF
+                <Icon name="print" /> {tr("طباعة أو PDF", "Print or PDF")}
               </button>
               <button type="button" onClick={() => go("plan")} className={btnOnDark}>
-                <Icon name="edit" /> تعديل التفاصيل
+                <Icon name="edit" /> {tr("تعديل التفاصيل", "Edit details")}
               </button>
               <button type="button" onClick={newTrip} className={btnOnDark}>
-                <Icon name="plus" /> رحلة جديدة
+                <Icon name="plus" /> {tr("رحلة جديدة", "New trip")}
               </button>
             </div>
           </div>
@@ -3676,13 +4291,12 @@ export default function Home() {
             className={`${cardClass} mt-8 scroll-mt-4 p-4 md:p-6`}
           >
             <h3 id="map-title" className={h3}>
-              خريطة الرحلة
+              {tr("خريطة الرحلة", "Trip map")}
             </h3>
 
             {points.length === 0 ? (
               <p className={`mt-4 ${warnNote}`}>
-                لا تحتوي بيانات هذه الرحلة على إحداثيات صالحة، لذلك لا يمكن عرض
-                الخريطة ولا حساب المسافات.
+                {tr("لا تحتوي بيانات هذه الرحلة على إحداثيات صالحة، لذلك لا يمكن عرض الخريطة ولا حساب المسافات.", "This trip's data has no valid coordinates, so the map and distances can't be shown.")}
               </p>
             ) : (
               <>
@@ -3714,7 +4328,7 @@ export default function Home() {
                 <div
                   className="mt-3 flex flex-wrap items-center gap-2 print:hidden"
                   role="group"
-                  aria-label="تصفية حسب اليوم"
+                  aria-label={tr("تصفية حسب اليوم", "Filter by day")}
                 >
                   {(["all", ...Array.from({ length: model.days }, (_, i) => i + 1)] as (
                     | "all"
@@ -3731,7 +4345,7 @@ export default function Home() {
                           : "border-[#D5DED7] bg-white text-[#4A5A50]"
                       }`}
                     >
-                      {d === "all" ? "كل الأيام" : `اليوم ${d}`}
+                      {d === "all" ? tr("كل الأيام", "All days") : `${tr("اليوم", "Day")} ${d}`}
                     </button>
                   ))}
                   <span className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#4A5A50] sm:ms-auto">
@@ -3742,7 +4356,7 @@ export default function Home() {
                         onChange={(e) => setShowAlternatives(e.target.checked)}
                         className="accent-[#0F3D2E]"
                       />
-                      إظهار البدائل
+                      {tr("إظهار البدائل", "Show alternatives")}
                     </label>
                     {mapDay !== "all" && (
                       <label className="flex items-center gap-2">
@@ -3752,7 +4366,7 @@ export default function Home() {
                           onChange={(e) => setShowLines(e.target.checked)}
                           className="accent-[#0F3D2E]"
                         />
-                        ترتيب التنقل
+                        {tr("ترتيب التنقل", "Route order")}
                       </label>
                     )}
                   </span>
@@ -3771,9 +4385,9 @@ export default function Home() {
                 {(missingCoords > 0 || linePoints.length >= 2) && (
                   <p className={`mt-3 ${mutedNote}`}>
                     {linePoints.length >= 2 &&
-                      "الخط المتقطع يصل بين المحطات مباشرة، وليس مسار طريق فعليًا. "}
+                      tr("الخط المتقطع يصل بين المحطات مباشرة، وليس مسار طريق فعليًا. ", "The dashed line connects stops directly; it is not a real road route. ")}
                     {missingCoords > 0 &&
-                      `مواقع بلا إحداثيات لا تظهر على الخريطة: ${missingCoords}.`}
+                      tr(`مواقع بلا إحداثيات لا تظهر على الخريطة: ${missingCoords}.`, `Places without coordinates (not on the map): ${missingCoords}.`)}
                   </p>
                 )}
               </>
@@ -3785,7 +4399,7 @@ export default function Home() {
 
             <div>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h3 className={h3}>الجدول اليومي</h3>
+                <h3 className={h3}>{tr("الجدول اليومي", "Daily schedule")}</h3>
                 {model.days > 1 && model.hasSchedule && (
                   <button
                     type="button"
@@ -3798,7 +4412,7 @@ export default function Home() {
                     }
                     className={`${btnSmall} print:hidden`}
                   >
-                    {openDays.length >= model.days ? "طي الكل" : "توسيع الكل"}
+                    {openDays.length >= model.days ? tr("طي الكل", "Collapse all") : tr("توسيع الكل", "Expand all")}
                   </button>
                 )}
               </div>
@@ -3806,16 +4420,20 @@ export default function Home() {
               {!model.hasSchedule && (
                 <p className={warnNote}>
                   {model.places.length > 0
-                    ? `لم يُرجع الخادم جدولًا يوميًا، مع أنه وجد أماكن (${model.places.length}). أعد إنشاء الرحلة.`
-                    : "لم يُرجع الخادم جدولًا يوميًا لهذه الرحلة. أعد إنشاء الرحلة."}
+                    ? tr(
+                        `لم يُرجع الخادم جدولًا يوميًا، مع أنه وجد أماكن (${model.places.length}). أعد إنشاء الرحلة.`,
+                        `The server returned no daily schedule, although it found places (${model.places.length}). Create the trip again.`
+                      )
+                    : tr("لم يُرجع الخادم جدولًا يوميًا لهذه الرحلة. أعد إنشاء الرحلة.", "The server returned no daily schedule for this trip. Create the trip again.")}
                 </p>
               )}
 
               {autoCount > 0 && (
                 <p className={`mb-4 ${warnNote}`}>
-                  ظهر المطعم نفسه أكثر من مرة في الجدول، فاستبدلنا{" "}
-                  {plural(autoCount, "وجبة واحدة", "وجبتين", "وجبات", "وجبة")} بمطاعم
-                  أخرى من نتائج رحلتك.
+                  {tr(
+                    `ظهر المطعم نفسه أكثر من مرة في الجدول، فاستبدلنا ${plural(autoCount, "وجبة واحدة", "وجبتين", "وجبات", "وجبة")} بمطاعم أخرى من نتائج رحلتك.`,
+                    `The same restaurant appeared more than once, so we replaced ${plural(autoCount, "", "", "", "", ["meal", "meals"])} with other restaurants from your results.`
+                  )}
                 </p>
               )}
 
@@ -3843,11 +4461,13 @@ export default function Home() {
                               {d}
                             </span>
                             <span>
-                              <span className="block font-semibold">اليوم {d}</span>
+                              <span className="block font-semibold">
+                                {tr("اليوم", "Day")} {d}
+                              </span>
                               <span className="text-xs text-[#5D6C62]">
                                 {stopsText(items.length)}
                                 {move && move.km > 0
-                                  ? ` · ≈ ${kmText(move.km)} تنقل`
+                                  ? ` · ≈ ${kmText(move.km)} ${tr("تنقل", "of travel")}`
                                   : ""}
                               </span>
                             </span>
@@ -3865,7 +4485,7 @@ export default function Home() {
                           >
                             {items.length === 0 && (
                               <p className="py-4 text-center text-[#5D6C62]">
-                                لا توجد أنشطة مقترحة لهذا اليوم.
+                                {tr("لا توجد أنشطة مقترحة لهذا اليوم.", "No activities suggested for this day.")}
                               </p>
                             )}
                             <ol className="relative">
@@ -3887,7 +4507,7 @@ export default function Home() {
                                     {i < items.length - 1 && (
                                       <span
                                         aria-hidden="true"
-                                        className="absolute bottom-0 right-[21px] top-11 w-px bg-[#D5DED7]"
+                                        className="absolute bottom-0 start-[21px] top-11 w-px bg-[#D5DED7]"
                                       />
                                     )}
                                     <span
@@ -3906,11 +4526,10 @@ export default function Home() {
                                       {s.status === "empty" ? (
                                         <>
                                           <h4 className="font-semibold">
-                                            وجبة لم تُحدد
+                                            {tr("وجبة لم تُحدد", "Meal not set")}
                                           </h4>
                                           <p className="mt-1 text-sm leading-6 text-[#5D6C62]">
-                                            اقترح النظام مطعمًا مكررًا في اليوم نفسه،
-                                            ولا يوجد بديل آخر في النتائج.
+                                            {tr("اقترح النظام مطعمًا مكررًا في اليوم نفسه، ولا يوجد بديل آخر في النتائج.", "The system suggested a duplicate restaurant on the same day, and there is no other alternative in the results.")}
                                           </p>
                                         </>
                                       ) : (
@@ -3941,7 +4560,7 @@ export default function Home() {
                                             )}
                                             {!price && isMealStop && (
                                               <span className="text-[#6F7D74]">
-                                                السعر غير متوفر
+                                                {tr("السعر غير متوفر", "Price not available")}
                                               </span>
                                             )}
                                             {ticket && (
@@ -3953,8 +4572,8 @@ export default function Home() {
                                           {s.status !== "original" && (
                                             <p className="mt-2 text-xs text-[#7A5A1C]">
                                               {s.status === "user"
-                                                ? "اختيارك بدلًا من"
-                                                : "بديل لمطعم مكرر:"}{" "}
+                                                ? tr("اختيارك بدلًا من", "Your choice instead of")
+                                                : tr("بديل لمطعم مكرر:", "Replaces a duplicate:")}{" "}
                                               <Name item={s.original} />
                                             </p>
                                           )}
@@ -3981,7 +4600,7 @@ export default function Home() {
                                             className={btnSmall}
                                           >
                                             <Icon name="swap" />
-                                            {swapOpen ? "إغلاق البدائل" : "استبدال"}
+                                            {swapOpen ? tr("إغلاق البدائل", "Close alternatives") : tr("استبدال", "Replace")}
                                           </button>
                                         )}
                                         {s.status !== "empty" && (
@@ -3991,8 +4610,8 @@ export default function Home() {
                                             className={btnSmall}
                                           >
                                             {expanded[s.slot]
-                                              ? "إخفاء التفاصيل"
-                                              : "عرض التفاصيل"}
+                                              ? tr("إخفاء التفاصيل", "Hide details")
+                                              : tr("عرض التفاصيل", "Show details")}
                                           </button>
                                         )}
                                         {getCoords(s.item) && (
@@ -4003,7 +4622,7 @@ export default function Home() {
                                             }
                                             className={btnSmall}
                                           >
-                                            <Icon name="pin" /> على الخريطة
+                                            <Icon name="pin" /> {tr("على الخريطة", "On map")}
                                           </button>
                                         )}
                                         {s.status === "user" && (
@@ -4012,7 +4631,7 @@ export default function Home() {
                                             onClick={() => restoreOriginal(s.slot)}
                                             className={btnSmall}
                                           >
-                                            <Icon name="undo" /> استعادة الأصلي
+                                            <Icon name="undo" /> {tr("استعادة الأصلي", "Restore original")}
                                           </button>
                                         )}
                                       </div>
@@ -4039,7 +4658,7 @@ export default function Home() {
                                                     </span>
                                                     <span className="text-xs text-[#5D6C62]">
                                                       {priceText("place", alt) ??
-                                                        "الرسوم غير معروفة"}
+                                                        tr("الرسوم غير معروفة", "Fee unknown")}
                                                     </span>
                                                   </span>
                                                 </span>
@@ -4048,7 +4667,7 @@ export default function Home() {
                                                   onClick={() => chooseStop(s, alt)}
                                                   className={btnPrimary}
                                                 >
-                                                  اختيار
+                                                  {tr("اختيار", "Choose")}
                                                 </button>
                                               </li>
                                             );
@@ -4073,7 +4692,7 @@ export default function Home() {
               {(placeStops.length > 0 || freePlaces.length > 0) && (
                 <section className="mt-10" aria-labelledby="places-title">
                   <h3 id="places-title" className={h3}>
-                    الأنشطة والمعالم
+                    {tr("الأنشطة والمعالم", "Activities & sights")}
                   </h3>
                   {placeStops.length > 0 && (
                     <ul className={`${cardClass} mt-4 divide-y divide-[#E4EAE5]`}>
@@ -4092,7 +4711,7 @@ export default function Home() {
                                 <Name item={s.item} />
                               </span>
                               <span className="text-xs text-[#5D6C62]">
-                                اليوم {s.day} · {t.note}
+                                {tr("اليوم", "Day")} {s.day} · {t.note}
                               </span>
                             </span>
                             <span className="flex flex-col items-end gap-1 text-sm">
@@ -4119,8 +4738,8 @@ export default function Home() {
                         className={`${btnGhost} mt-4`}
                       >
                         {showOtherPlaces
-                          ? "إخفاء الأماكن الأخرى"
-                          : `أماكن أخرى خارج الجدول (${freePlaces.length})`}
+                          ? tr("إخفاء الأماكن الأخرى", "Hide other places")
+                          : `${tr("أماكن أخرى خارج الجدول", "Other places not in the schedule")} (${freePlaces.length})`}
                       </button>
                       {showOtherPlaces && (
                         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -4160,25 +4779,25 @@ export default function Home() {
               {plan.transport.days.length > 0 && (
                 <section className="mt-10" aria-labelledby="move-title">
                   <h3 id="move-title" className={h3}>
-                    التنقل
+                    {tr("التنقل", "Transport")}
                   </h3>
                   <div className={`${cardClass} mt-4 p-5`} data-testid="transport">
                     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {[
                         {
-                          l: "المسافة التقديرية",
-                          v: plan.transport.km > 0 ? `≈ ${kmText(plan.transport.km)}` : "غير متوفرة",
+                          l: tr("المسافة التقديرية", "Estimated distance"),
+                          v: plan.transport.km > 0 ? `≈ ${kmText(plan.transport.km)}` : tr("غير متوفرة", "N/A"),
                         },
                         {
-                          l: "تنقلات بالمركبة",
-                          v: plan.transport.km > 0 ? String(plan.transport.rides) : "غير متوفر",
+                          l: tr("تنقلات بالمركبة", "Vehicle trips"),
+                          v: plan.transport.km > 0 ? String(plan.transport.rides) : tr("غير متوفر", "N/A"),
                         },
                         {
-                          l: "مشي قصير",
-                          v: plan.transport.km > 0 ? String(plan.transport.walks) : "غير متوفر",
+                          l: tr("مشي قصير", "Short walks"),
+                          v: plan.transport.km > 0 ? String(plan.transport.walks) : tr("غير متوفر", "N/A"),
                         },
                         {
-                          l: "إجمالي التكلفة",
+                          l: tr("إجمالي التكلفة", "Total cost"),
                           v: money(
                             plan.budget.lines.find((l) => l.key === "transport")!.total
                           ),
@@ -4196,7 +4815,13 @@ export default function Home() {
                         <table className="w-full min-w-[380px] text-sm">
                           <thead>
                             <tr className="text-start text-xs text-[#5D6C62]">
-                              {["اليوم", "المسافة", "بالمركبة", "مشي", "التكلفة"].map((t) => (
+                              {[
+                                tr("اليوم", "Day"),
+                                tr("المسافة", "Distance"),
+                                tr("بالمركبة", "By vehicle"),
+                                tr("مشي", "Walks"),
+                                tr("التكلفة", "Cost"),
+                              ].map((t) => (
                                 <th key={t} className="pb-2 text-start font-medium">
                                   {t}
                                 </th>
@@ -4211,7 +4836,7 @@ export default function Home() {
                                 <td>{d.rides}</td>
                                 <td>{d.walks}</td>
                                 <td>
-                                  {d.cost === null ? "غير متوفر" : `≈ ${money(d.cost)}`}
+                                  {d.cost === null ? tr("غير متوفر", "N/A") : `≈ ${money(d.cost)}`}
                                   {d.skipped > 0 && (
                                     <span className="block text-xs text-[#7A5A1C]">
                                       {plural(
@@ -4219,7 +4844,8 @@ export default function Home() {
                                         "تنقل واحد غير محتسب",
                                         "تنقلان غير محتسبين",
                                         "تنقلات غير محتسبة",
-                                        "تنقلًا غير محتسب"
+                                        "تنقلًا غير محتسب",
+                                        ["trip not counted", "trips not counted"]
                                       )}
                                     </span>
                                   )}
@@ -4233,16 +4859,30 @@ export default function Home() {
 
                     <p className={`mt-4 ${mutedNote}`}>
                       <Icon name="info" className="ms-1 h-4 w-4 align-text-bottom" />{" "}
-                      كل الأرقام تقديرية، وليست مسافات قيادة فعلية: المسافة المباشرة
-                      بين المحطات × {ASSUME.roadFactor}، بدءًا من الفندق وعودة إليه.
-                      الوسيلة: {MODE_LABEL[plan.transport.mode]}
-                      {plan.transport.modeFromData ? " (من بيانات الرحلة)" : ""}.{" "}
+                      {tr(
+                        `كل الأرقام تقديرية، وليست مسافات قيادة فعلية: المسافة المباشرة بين المحطات × ${ASSUME.roadFactor}، بدءًا من الفندق وعودة إليه.`,
+                        `All figures are estimates, not real driving distances: straight-line distance between stops × ${ASSUME.roadFactor}, starting and ending at the hotel.`
+                      )}{" "}
+                      {tr("الوسيلة", "Mode")}: {MODE_LABEL(plan.transport.mode)}
+                      {plan.transport.modeFromData
+                        ? tr(" (من بيانات الرحلة)", " (from trip data)")
+                        : ""}
+                      .{" "}
                       {plan.transport.mode === "taxi" &&
-                        `الأجرة: ${ASSUME.taxiBase} ريال + ${ASSUME.taxiPerKm} ريال لكل كم، بحد أدنى ${ASSUME.taxiMin} ريالات، وسيارة لكل ${ASSUME.taxiSeats} مسافرين. لا تشمل الانتظار. `}
+                        tr(
+                          `الأجرة: ${ASSUME.taxiBase} ريال + ${ASSUME.taxiPerKm} ريال لكل كم، بحد أدنى ${ASSUME.taxiMin} ريالات، وسيارة لكل ${ASSUME.taxiSeats} مسافرين. لا تشمل الانتظار. `,
+                          `Taxi fare: SAR ${ASSUME.taxiBase} + SAR ${ASSUME.taxiPerKm} per km, minimum SAR ${ASSUME.taxiMin}, one car per ${ASSUME.taxiSeats} travelers. Waiting time not included. `
+                        )}
                       {plan.transport.mode === "car" &&
-                        `الوقود: ${ASSUME.carPerKm} ريال لكل كم، ولا يشمل الإيجار والمواقف. `}
+                        tr(
+                          `الوقود: ${ASSUME.carPerKm} ريال لكل كم، ولا يشمل الإيجار والمواقف. `,
+                          `Fuel: SAR ${ASSUME.carPerKm} per km, excluding rental and parking. `
+                        )}
                       {plan.transport.mode !== "walk" &&
-                        `المسافات حتى ${ASSUME.walkKm} كم تُعد مشيًا بلا تكلفة.`}
+                        tr(
+                          `المسافات حتى ${ASSUME.walkKm} كم تُعد مشيًا بلا تكلفة.`,
+                          `Distances up to ${ASSUME.walkKm} km count as free walks.`
+                        )}
                     </p>
                   </div>
                 </section>
@@ -4253,7 +4893,9 @@ export default function Home() {
 
             <aside className="space-y-6">
               <div className={`${cardClass} p-6`}>
-                <h3 className={`${kufi.className} font-bold`}>اختياراتك</h3>
+                <h3 className={`${headFont()} font-bold`}>
+                  {tr("اختياراتك", "Your choices")}
+                </h3>
                 {plan.hotel ? (
                   <div className="mt-4 flex gap-3">
                     <SafeImage
@@ -4273,14 +4915,14 @@ export default function Home() {
                             "hotel",
                             plan.hotel,
                             hotelRate(model, plan.hotelIdx).ppn
-                          ) ?? "سعر الليلة غير متوفر"}
+                          ) ?? tr("سعر الليلة غير متوفر", "Nightly price N/A")}
                         </span>
                       </p>
                     </div>
                   </div>
                 ) : (
                   <p className="mt-3 text-sm text-[#5D6C62]">
-                    لا يوجد فندق في نتيجة هذه الرحلة.
+                    {tr("لا يوجد فندق في نتيجة هذه الرحلة.", "No hotel in this trip's results.")}
                   </p>
                 )}
                 {mealStops.some((s) => s.status !== "empty") && (
@@ -4295,7 +4937,7 @@ export default function Home() {
                           <span className="min-w-0">
                             <Name item={s.item} />{" "}
                             <span className="text-xs text-[#5D6C62]">
-                              اليوم {s.day}
+                              {tr("اليوم", "Day")} {s.day}
                             </span>
                           </span>
                         </li>
@@ -4308,7 +4950,7 @@ export default function Home() {
                     onClick={() => go("options")}
                     className={`${btnPrimary} mt-5 w-full print:hidden`}
                   >
-                    تغيير الفندق أو المطاعم
+                    {tr("تغيير الفندق أو المطاعم", "Change hotel or restaurants")}
                   </button>
                 )}
               </div>
@@ -4325,15 +4967,18 @@ export default function Home() {
         <section className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className={`${kufi.className} text-2xl font-bold md:text-3xl`}>
-                الفنادق والمطاعم
+              <h2 className={`${headFont()} text-2xl font-bold md:text-3xl`}>
+                {tr("الفنادق والمطاعم", "Hotels & restaurants")}
               </h2>
               <p className="mt-1 text-sm text-[#5D6C62]">
-                أفضل ما في نتائج رحلتك إلى {cityName(model.city)}.
+                {tr(
+                  `أفضل ما في نتائج رحلتك إلى ${cityName(model.city)}.`,
+                  `The best options from your ${cityName(model.city)} trip results.`
+                )}
               </p>
             </div>
             <button type="button" onClick={() => go("trip")} className={btnGhost}>
-              العودة إلى الرحلة
+              {tr("العودة إلى الرحلة", "Back to trip")}
             </button>
           </div>
 
@@ -4342,14 +4987,18 @@ export default function Home() {
             className="sticky top-2 z-30 mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-2xl bg-[#0F3D2E] px-5 py-3 text-sm text-white shadow-lg"
           >
             <span>
-              {plan.budget.unknown > 0 ? "إجمالي البنود المعروفة: " : "الإجمالي المقدّر: "}
+              {plan.budget.unknown > 0
+                ? tr("إجمالي البنود المعروفة: ", "Total of known items: ")
+                : tr("الإجمالي المقدّر: ", "Estimated total: ")}
               <strong>{money(plan.budget.total)}</strong>
             </span>
             {plan.budget.remaining !== null && (
               <span
                 className={plan.budget.remaining < 0 ? "font-semibold text-[#FFC9C2]" : ""}
               >
-                {plan.budget.remaining < 0 ? "تجاوز الميزانية بـ " : "المتبقي: "}
+                {plan.budget.remaining < 0
+                  ? tr("تجاوز الميزانية بـ ", "Over budget by ")
+                  : tr("المتبقي: ", "Remaining: ")}
                 {money(Math.abs(plan.budget.remaining))}
               </span>
             )}
@@ -4360,11 +5009,13 @@ export default function Home() {
           {hotelOrder.length > 0 && (
             <section className="mt-9" aria-labelledby="hotels-title">
               <h3 id="hotels-title" className={h3}>
-                الفنادق
+                {tr("الفنادق", "Hotels")}
               </h3>
               <p className={`mt-1 ${mutedNote}`}>
-                الترتيب: {PRIORITY_LABEL[form.hotelPriority]}، حسب التقييم والسعر
-                مقارنة بميزانيتك والقرب من محطات جدولك.
+                {tr(
+                  `الترتيب: ${PRIORITY_LABEL(form.hotelPriority)}، حسب التقييم والسعر مقارنة بميزانيتك والقرب من محطات جدولك.`,
+                  `Ranking: ${PRIORITY_LABEL(form.hotelPriority)}, by rating, price against your budget, and closeness to your stops.`
+                )}
               </p>
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {hotelOrder
@@ -4386,18 +5037,18 @@ export default function Home() {
                         price={priceText("hotel", h, rate.ppn)}
                         priceNote={
                           rate.ppn === null
-                            ? "سعر الليلة غير متوفر"
+                            ? tr("سعر الليلة غير متوفر", "Nightly price not available")
                             : rate.exact
-                              ? "سعر الليلة من بيانات النظام"
-                              : "سعر الليلة تقريبي"
+                              ? tr("سعر الليلة من بيانات النظام", "Nightly price from system data")
+                              : tr("سعر الليلة تقريبي", "Approximate nightly price")
                         }
                         meta={
                           <>
-                            {distanceLine(h, anchor, "وسط محطاتك")}
+                            {distanceLine(h, anchor, tr("وسط محطاتك", "the center of your stops"))}
                             {!sel && impactLine(totalWith(i, overrides))}
                           </>
                         }
-                        badge={sel ? "فندقك المختار" : undefined}
+                        badge={sel ? tr("فندقك المختار", "Your hotel") : undefined}
                         selected={sel}
                         expanded={!!expanded[`hotel:${i}`]}
                         onToggle={() => toggleExpanded(`hotel:${i}`)}
@@ -4408,7 +5059,7 @@ export default function Home() {
                             onClick={() => chooseHotel(i)}
                             className={btnPrimary}
                           >
-                            اختيار
+                            {tr("اختيار", "Choose")}
                           </button>
                         )}
                       </OptionCard>
@@ -4421,7 +5072,7 @@ export default function Home() {
                   onClick={() => setHotelsShown((n) => n + HOTELS_STEP)}
                   className={`${btnGhost} mt-4`}
                 >
-                  عرض فنادق أخرى
+                  {tr("عرض فنادق أخرى", "Show more hotels")}
                 </button>
               )}
             </section>
@@ -4436,17 +5087,17 @@ export default function Home() {
               aria-labelledby="meals-title"
             >
               <h3 id="meals-title" className={h3}>
-                المطاعم
+                {tr("المطاعم", "Restaurants")}
               </h3>
               <p className={`mt-1 ${mutedNote}`}>
-                مرتبة حسب التقييم والقرب مع تنويع الأنواع، وبدون المطاعم الموجودة
-                في جدولك.
+                {tr("مرتبة حسب التقييم والقرب مع تنويع الأنواع، وبدون المطاعم الموجودة في جدولك.", "Ranked by rating and distance with a mix of cuisines, excluding restaurants already in your schedule.")}
               </p>
 
               {target && (
                 <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 ${warnNote}`}>
                   <span>
-                    تختار بديلًا لوجبة اليوم {target.day}
+                    {tr("تختار بديلًا لوجبة اليوم", "Choosing a replacement for the meal on day")}{" "}
+                    {target.day}
                     {hasVal(target.item.time) ? ` (${timeText(target.item.time)})` : ""}
                     {target.status !== "empty" ? `: ${nameText(target.item)}` : ""}
                   </span>
@@ -4455,21 +5106,20 @@ export default function Home() {
                     onClick={() => setTargetSlot(null)}
                     className={btnSmall}
                   >
-                    إلغاء
+                    {tr("إلغاء", "Cancel")}
                   </button>
                 </div>
               )}
 
               {mealStops.length === 0 && (
                 <p className={`mt-4 ${warnNote}`}>
-                  لا توجد وجبات في جدول هذه الرحلة، لذلك لا يمكن إسناد مطعم إلى يوم
-                  محدد.
+                  {tr("لا توجد وجبات في جدول هذه الرحلة، لذلك لا يمكن إسناد مطعم إلى يوم محدد.", "This trip's schedule has no meals, so a restaurant can't be assigned to a day.")}
                 </p>
               )}
 
               {freeRestaurants.length === 0 ? (
                 <p className={`mt-4 ${warnNote}`}>
-                  كل المطاعم التي وجدها النظام موجودة في جدولك بالفعل.
+                  {tr("كل المطاعم التي وجدها النظام موجودة في جدولك بالفعل.", "All restaurants the system found are already in your schedule.")}
                 </p>
               ) : (
                 <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -4488,7 +5138,7 @@ export default function Home() {
                             {distanceLine(
                               r,
                               targetAnchor,
-                              target ? "المحطات المجاورة" : "وسط محطاتك"
+                              target ? tr("المحطات المجاورة", "the neighboring stops") : tr("وسط محطاتك", "the center of your stops")
                             )}
                             {target &&
                               impactLine(
@@ -4513,13 +5163,13 @@ export default function Home() {
                             }
                             className={btnPrimary}
                           >
-                            اختيار
+                            {tr("اختيار", "Choose")}
                           </button>
                         )}
                         {pickFor === k && !target && (
                           <div className="order-last w-full rounded-xl bg-[#F2F5F1] p-3">
                             <p className="mb-2 text-xs font-semibold">
-                              بدلًا من أي وجبة؟
+                              {tr("بدلًا من أي وجبة؟", "Instead of which meal?")}
                             </p>
                             <ul className="space-y-1.5">
                               {mealStops.map((s) => (
@@ -4530,13 +5180,13 @@ export default function Home() {
                                     className={`w-full rounded-lg border border-[#D5DED7] bg-white px-3 py-2 text-start text-xs hover:border-[#0F3D2E] ${focusRing}`}
                                   >
                                     <strong>
-                                      اليوم {s.day}
+                                      {tr("اليوم", "Day")} {s.day}
                                       {hasVal(s.item.time)
-                                        ? `، ${timeText(s.item.time)}`
+                                        ? `${tr("، ", ", ")}${timeText(s.item.time)}`
                                         : ""}
                                     </strong>{" "}
                                     {s.status === "empty"
-                                      ? "وجبة لم تُحدد"
+                                      ? tr("وجبة لم تُحدد", "Meal not set")
                                       : <Name item={s.item} />}
                                   </button>
                                 </li>
@@ -4555,7 +5205,7 @@ export default function Home() {
                   onClick={() => setMealsShown((n) => n + RESTAURANTS_STEP)}
                   className={`${btnGhost} mt-4`}
                 >
-                  عرض مطاعم أخرى
+                  {tr("عرض مطاعم أخرى", "Show more restaurants")}
                 </button>
               )}
             </section>
@@ -4563,24 +5213,30 @@ export default function Home() {
 
           {hotelOrder.length === 0 && model.restaurants.length === 0 && (
             <p className={`mt-8 ${warnNote}`}>
-              لم يُرجع الخادم فنادق أو مطاعم لهذه الرحلة.
+              {tr("لم يُرجع الخادم فنادق أو مطاعم لهذه الرحلة.", "The server returned no hotels or restaurants for this trip.")}
             </p>
           )}
 
           {overrideCount > 0 && (
             <p className={`mt-8 ${mutedNote}`}>
-              اختياراتك تُحفظ مع الرحلة عند الضغط على «حفظ الرحلة» في صفحة الرحلة.
+              {tr("اختياراتك تُحفظ مع الرحلة عند الضغط على «حفظ الرحلة» في صفحة الرحلة.", "Your choices are saved with the trip when you press “Save trip” on the trip page.")}
             </p>
           )}
         </section>
       )}
+
+      {/* ================= المساعد ================= */}
+
+      <ChatBot lang={lang} tripContext={tripContext} onOpenChange={setChatOpen} />
 
       {/* ================= رسائل التأكيد ================= */}
 
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center print:hidden"
+        className={`pointer-events-none fixed inset-x-4 z-[60] flex justify-center print:hidden ${
+          chatOpen ? "top-4" : "bottom-20 lg:bottom-4"
+        }`}
       >
         {notice && (
           <div
@@ -4597,12 +5253,12 @@ export default function Home() {
                 onClick={() => go("trip")}
                 className="whitespace-nowrap font-semibold text-[#D9C096] underline"
               >
-                عرض الرحلة
+                {tr("عرض الرحلة", "View trip")}
               </button>
             )}
             <button
               type="button"
-              aria-label="إغلاق الرسالة"
+              aria-label={tr("إغلاق الرسالة", "Close message")}
               onClick={() => setNotice(null)}
               className="grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-white/15"
             >
