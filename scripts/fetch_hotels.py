@@ -1,5 +1,8 @@
+import os
+from dotenv import load_dotenv
 from serpapi import GoogleSearch
 
+load_dotenv()
 
 def fetch_hotels(city, check_in, check_out, max_hotels=200):
 
@@ -28,7 +31,7 @@ def fetch_hotels(city, check_in, check_out, max_hotels=200):
             "hl": "en",
 
             # ضعي مفتاحك هنا
-            "api_key": "60117fe5faf01fa968183de224efb1721b565f45e2ce2be878c4a4273098b91c",
+            "api_key": os.getenv("SERPAPI_API_KEY"),
         }
 
         # إذا كانت هناك صفحة تالية
